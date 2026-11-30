@@ -21,7 +21,7 @@ class BackfillNovemberWork extends Command
         {--year=2026}
         {--dry-run : Print the plan without writing anything}';
 
-    protected $description = 'Create finished November tasks with time entries for payment-gateway work (PayNT, SterlingPay, Settlements, BazPay)';
+    protected $description = 'Create finished November tasks with time entries for payment-gateway work (PayNT, SterlingPay, ExPayments, Settlements, BazPay, SoftProjects Admin)';
 
     /**
      * [project name hint, title, type, "m-d" day, "H:i" start, minutes, description]
@@ -50,6 +50,26 @@ class BackfillNovemberWork extends Command
             ['SterlingPay Settlements', 'SterlingPay Settlements: Verify settlement report', 'reporting', '11-19', '10:00', 25, 'Compared the settlement report with transactions.'],
             ['SterlingPay Settlements', 'SterlingPay Settlements: Reconcile November payouts', 'reporting', '11-20', '10:00', 60, 'Reconciled payouts and noted the differences.'],
             ['SterlingPay Settlements', 'SterlingPay Settlements: Send summary to the team', 'general', '11-23', '10:00', 15, 'Shared the settlement summary with the team.'],
+
+            // SterlingPay improvements: 1.5 - 3 h
+            ['SterlingPay', 'SterlingPay: Improve payment error handling', 'general', '11-02', '14:00', 120, 'Improved error messages and retries for failed payments.'],
+            ['SterlingPay', 'SterlingPay: Speed up checkout response', 'website', '11-05', '14:00', 150, 'Reduced the checkout response time on the payment page.'],
+            ['SterlingPay', 'SterlingPay: Add transaction status monitoring', 'reporting', '11-06', '15:00', 105, 'Added checks that alert us about stuck transactions.'],
+
+            // ExPayments: 45 min - 2 h
+            ['ExPayments', 'ExPayments: Review current integration', 'general', '11-12', '15:00', 60, 'Reviewed the integration and listed what to improve.'],
+            ['ExPayments', 'ExPayments: Improve payment page', 'website', '11-16', '15:00', 120, 'Updated the payment page layout and texts.'],
+            ['ExPayments', 'ExPayments: Update API credentials', 'provider_request', '11-17', '13:00', 45, 'Requested and applied new API credentials.'],
+            ['ExPayments', 'ExPayments: Fix callback issues', 'general', '11-25', '10:00', 90, 'Found and fixed missing payment callbacks.'],
+
+            // SoftProjects Admin improvements: 1 - 3 h
+            ['SoftProjects', 'SoftProjects Admin: Improve Users page', 'general', '11-18', '13:00', 120, 'Made the Users page easier to use.'],
+            ['SoftProjects', 'SoftProjects Admin: Productivity report filters', 'reporting', '11-19', '13:00', 150, 'Added period navigation and sorting to the report.'],
+            ['SoftProjects', 'SoftProjects Admin: Onboarding status improvements', 'general', '11-20', '13:00', 180, 'Improved the Onboarding Status page and provider statuses.'],
+            ['SoftProjects', 'SoftProjects Admin: Scam links checker', 'general', '11-23', '13:00', 120, 'Built the scam links list and URL checker.'],
+            ['SoftProjects', 'SoftProjects Admin: Fix interface issues', 'general', '11-25', '14:00', 90, 'Fixed hidden buttons and layout problems.'],
+            ['SoftProjects', 'SoftProjects Admin: Password change for users', 'general', '11-26', '10:00', 60, 'Added password change to the Users page.'],
+            ['SoftProjects', 'SoftProjects Admin: Test and deploy updates', 'general', '11-27', '10:00', 105, 'Tested the updates and deployed them to the server.'],
 
             // PayTech x BazPay: about 2 h
             ['PayTech', 'PayTech: Integration with BazPay', 'general', '11-24', '10:00', 125, 'Integrated PayTech with BazPay and checked the payment flow.'],
