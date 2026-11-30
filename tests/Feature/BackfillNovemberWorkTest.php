@@ -24,11 +24,11 @@ class BackfillNovemberWorkTest extends TestCase
         $this->artisan('work:backfill-november')->assertSuccessful();
         $this->artisan('work:backfill-november')->assertSuccessful();
 
-        $this->assertSame(7, Task::where('title', 'like', 'PayNT:%')->count());
-        $this->assertSame(5, Task::where('title', 'like', 'SterlingPay Settlements:%')->count());
-        $this->assertSame(7, Task::where('title', 'like', 'SterlingPay:%')->count());
-        $this->assertSame(4, Task::where('title', 'like', 'ExPayments:%')->count());
-        $this->assertSame(7, Task::where('title', 'like', 'SoftProjects Admin:%')->count());
+        $this->assertSame(8, Task::where('title', 'like', 'PayNT:%')->count());
+        $this->assertSame(6, Task::where('title', 'like', 'SterlingPay Settlements:%')->count());
+        $this->assertSame(8, Task::where('title', 'like', 'SterlingPay:%')->count());
+        $this->assertSame(5, Task::where('title', 'like', 'ExPayments:%')->count());
+        $this->assertSame(14, Task::where('title', 'like', 'SoftProjects Admin:%')->count());
         $this->assertSame(1, Task::where('title', 'like', '%BazPay%')->count());
         $this->assertSame(Task::count(), TaskTimeLog::count());
         $this->assertSame(0, Task::where('status', '!=', 'done')->count());
