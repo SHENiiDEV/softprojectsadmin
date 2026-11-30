@@ -86,6 +86,10 @@ class BackfillNovemberWork extends Command
 
             // PayTech x BazPay: about 2 h
             ['PayTech', 'PayTech: Integration with BazPay', 'general', '11-24', '10:00', 125, 'Integrated PayTech with BazPay and checked the payment flow.'],
+
+            // Today (30 Nov)
+            ['PayTech', 'PayTech: Set up and issue BazPay credentials', 'general', '11-30', '10:00', 90, 'Set up BazPay on the PayTech gateway and issued the credentials.'],
+            ['Stripe', 'Stripe: Set up QUENTICS OU and fill card application', 'provider_request', '11-30', '13:00', 120, 'Set up Stripe for QUENTICS OU and filled in the card payments application.'],
         ];
     }
 
