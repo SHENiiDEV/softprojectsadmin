@@ -29,14 +29,14 @@ class BackfillNovemberWork extends Command
     private function plan(): array
     {
         return [
-            // PayNT: 30 min – 2 h, different task types
-            ['PayNT', 'PayNT: Request merchant account', 'provider_request', '11-02', '10:00', 30, 'Sent the merchant account request to PayNT.'],
-            ['PayNT', 'PayNT: Prepare and submit company documents', 'client_request', '11-03', '10:30', 75, 'Collected the documents requested by PayNT and submitted them.'],
-            ['PayNT', 'PayNT: Complete PCI DSS questionnaire', 'pci_dss', '11-04', '11:00', 120, 'Filled in the PCI DSS self-assessment for PayNT.'],
-            ['PayNT', 'PayNT: Configure API credentials', 'general', '11-05', '10:00', 45, 'Received sandbox keys and added them to the credentials.'],
-            ['PayNT', 'PayNT: Add payment page to the website', 'website', '11-06', '12:00', 90, 'Connected the PayNT payment page on the website.'],
-            ['PayNT', 'PayNT: Test transactions in sandbox', 'general', '11-09', '10:00', 60, 'Ran test payments and checked callbacks.'],
-            ['PayNT', 'PayNT: Confirm go-live with the client', 'client_request', '11-10', '15:00', 35, 'Agreed the launch date and live credentials with the client.'],
+            // PayNT: integration on the website front end, 30 min - 2 h
+            ['PayNT', 'PayNT: Get integration keys and docs', 'general', '11-02', '10:00', 30, 'Received the PayNT integration keys and documentation.'],
+            ['PayNT', 'PayNT: Add payment button to the website', 'website', '11-03', '10:30', 75, 'Added the PayNT payment button to the site front end.'],
+            ['PayNT', 'PayNT: Connect payment form on the front end', 'website', '11-04', '11:00', 120, 'Connected the PayNT payment form to the site checkout.'],
+            ['PayNT', 'PayNT: Set up success and fail pages', 'website', '11-05', '10:00', 45, 'Created the return pages for successful and failed payments.'],
+            ['PayNT', 'PayNT: Configure callback URL', 'general', '11-06', '12:00', 60, 'Set the callback URL and checked that statuses arrive.'],
+            ['PayNT', 'PayNT: Test checkout on the website', 'website', '11-09', '10:00', 90, 'Ran test payments through the site front end.'],
+            ['PayNT', 'PayNT: Check mobile view and go live', 'website', '11-10', '15:00', 35, 'Checked the payment flow on mobile and switched to live.'],
 
             // SterlingPay: 1.5 – 3 h
             ['SterlingPay', 'SterlingPay: Set up merchant account', 'provider_request', '11-11', '10:00', 90, 'Created the merchant account and checked the settings.'],
