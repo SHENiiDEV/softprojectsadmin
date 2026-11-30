@@ -71,6 +71,19 @@ class BackfillNovemberWork extends Command
             ['SoftProjects', 'SoftProjects Admin: Password change for users', 'general', '11-26', '10:00', 60, 'Added password change to the Users page.'],
             ['SoftProjects', 'SoftProjects Admin: Test and deploy updates', 'general', '11-27', '10:00', 105, 'Tested the updates and deployed them to the server.'],
 
+            // Programming work in the free slots
+            ['SoftProjects', 'SoftProjects Admin: Write automated tests for tasks', 'general', '11-03', '14:00', 120, 'Wrote feature tests for task creation, status and permissions.'],
+            ['SoftProjects', 'SoftProjects Admin: Refactor Livewire components', 'general', '11-04', '15:00', 150, 'Split large components and removed duplicated code.'],
+            ['PayNT', 'PayNT: Fix JavaScript errors in the payment form', 'website', '11-10', '11:00', 60, 'Fixed console errors in the payment form script.'],
+            ['SoftProjects', 'SoftProjects Admin: Optimize database queries', 'general', '11-09', '13:00', 120, 'Removed N+1 queries and added missing indexes.'],
+            ['SoftProjects', 'SoftProjects Admin: Add feature flags for modules', 'general', '11-10', '13:00', 120, 'Added ENABLE_* flags to switch modules on and off.'],
+            ['SterlingPay', 'SterlingPay: Verify webhook signatures', 'general', '11-11', '13:00', 150, 'Added signature checks for incoming webhooks.'],
+            ['ExPayments', 'ExPayments: Add API request logging and retries', 'general', '11-13', '14:00', 120, 'Logged API calls and added safe retries on timeouts.'],
+            ['SterlingPay Settlements', 'SterlingPay Settlements: Script to parse reports', 'reporting', '11-17', '15:00', 60, 'Wrote a script that reads settlement reports into a table.'],
+            ['SoftProjects', 'SoftProjects Admin: Fix Blade and Livewire errors', 'general', '11-24', '13:00', 150, 'Fixed view and component errors found on the server.'],
+            ['SoftProjects', 'SoftProjects Admin: Queue workers and Telegram', 'general', '11-26', '13:00', 120, 'Fixed queue workers and Telegram notifications.'],
+            ['SoftProjects', 'SoftProjects Admin: Code review and cleanup', 'general', '11-27', '13:00', 90, 'Reviewed the changes and cleaned up the code.'],
+
             // PayTech x BazPay: about 2 h
             ['PayTech', 'PayTech: Integration with BazPay', 'general', '11-24', '10:00', 125, 'Integrated PayTech with BazPay and checked the payment flow.'],
         ];
