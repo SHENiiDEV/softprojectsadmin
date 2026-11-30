@@ -107,6 +107,35 @@ class ProductivityReportTest extends TestCase
         $c->call('export')->assertFileDownloaded();
     }
 
+    public function test_member_panel_shows_details_and_can_be_closed(): void
+    {
+        $task = $this->task(['assigned_to' => $this->anna->id, 'status' => 'done', 'title' => 'Ship BazPay credentials']);
+        $this->task(['assigned_to' => $this->anna->id, 'due_date' => now()->subDays(3), 'title' => 'Late thing']);
+        TaskTimeLog::create(['task_id' => $task->id, 'user_id' => $this->anna->id, 'started_at' => now()->subHours(3), 'stopped_at' => now()->subHour(), 'duration_seconds' => 7200]);
+
+        $c = Livewire::actingAs($this->admin)->test(ProductivityReport::class)
+            ->assertDontSee('Latest time entries')
+            ->call('openDetail', $this->anna->id)
+            ->assertSet('detail', (string) $this->anna->id)
+            ->assertSee('Latest time entries')
+            ->assertSee('Ship BazPay credentials')
+            ->assertSee('Late thing')
+            ->assertSee('Time by project')
+            ->assertSee('2h 00m');
+
+        $member = $c->viewData('member');
+        $this->assertSame(1, $member['completed']);
+        $this->assertSame(2.0, $member['hours']);
+        $this->assertSame(1, $member['overdue_count']);
+
+        foreach (['today', 'week', 'month', 'quarter'] as $period) {
+            $c->call('setPeriod', $period)->assertSee('Latest time entries');
+        }
+
+        $c->call('closeDetail')->assertSet('detail', '')->assertDontSee('Latest time entries');
+        $c->call('openDetail', 999999)->assertSet('detail', '');
+    }
+
     public function test_route_is_protected(): void
     {
         $this->get('/reports/productivity')->assertRedirect(route('login'));
