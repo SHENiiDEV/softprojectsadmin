@@ -29,7 +29,7 @@ class BackfillNovemberWorkTest extends TestCase
         $this->assertSame(8, Task::where('title', 'like', 'SterlingPay:%')->count());
         $this->assertSame(5, Task::where('title', 'like', 'ExPayments:%')->count());
         $this->assertSame(14, Task::where('title', 'like', 'SoftProjects Admin:%')->count());
-        $this->assertSame(1, Task::where('title', 'like', '%BazPay%')->count());
+        $this->assertSame(2, Task::where('title', 'like', '%BazPay%')->count());
         $this->assertSame(Task::count(), TaskTimeLog::count());
         $this->assertSame(0, Task::where('status', '!=', 'done')->count());
 
@@ -44,6 +44,8 @@ class BackfillNovemberWorkTest extends TestCase
         $settle = TaskTimeLog::whereIn('task_id', Task::where('title', 'like', 'SterlingPay Settlements:%')->pluck('id'))->pluck('duration_seconds');
         $this->assertGreaterThanOrEqual(10 * 60, $settle->min());
         $this->assertLessThanOrEqual(60 * 60, $settle->max());
+
+        $this->assertSame(1, Task::where('title', 'like', 'Stripe:%QUENTICS OU%')->count());
 
         $logs = TaskTimeLog::orderBy('started_at')->get();
         foreach ($logs as $i => $log) {
