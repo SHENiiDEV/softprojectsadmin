@@ -1,0 +1,134 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\Project;
+use App\Models\Task;
+use App\Models\TaskTimeLog;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * One-off: records November payment-gateway work (tasks + tracked time) for one user.
+ * Safe to re-run: tasks are matched by title + assignee and are never duplicated.
+ */
+class BackfillNovemberWork extends Command
+{
+    protected $signature = 'work:backfill-november
+        {--email=mihail@soft-projects.io : User the tasks and time are recorded for}
+        {--year=2026}
+        {--dry-run : Print the plan without writing anything}';
+
+    protected $description = 'Create finished November tasks with time entries for payment-gateway work (PayNT, SterlingPay, Settlements, BazPay)';
+
+    /**
+     * [project name hint, title, type, "m-d" day, "H:i" start, minutes, description]
+     */
+    private function plan(): array
+    {
+        return [
+            // PayNT: 30 min – 2 h, different task types
+            ['PayNT', 'PayNT: Request merchant account', 'provider_request', '11-02', '10:00', 30, 'Sent the merchant account request to PayNT.'],
+            ['PayNT', 'PayNT: Prepare and submit company documents', 'client_request', '11-03', '10:30', 75, 'Collected the documents requested by PayNT and submitted them.'],
+            ['PayNT', 'PayNT: Complete PCI DSS questionnaire', 'pci_dss', '11-04', '11:00', 120, 'Filled in the PCI DSS self-assessment for PayNT.'],
+            ['PayNT', 'PayNT: Configure API credentials', 'general', '11-05', '10:00', 45, 'Received sandbox keys and added them to the credentials.'],
+            ['PayNT', 'PayNT: Add payment page to the website', 'website', '11-06', '12:00', 90, 'Connected the PayNT payment page on the website.'],
+            ['PayNT', 'PayNT: Test transactions in sandbox', 'general', '11-09', '10:00', 60, 'Ran test payments and checked callbacks.'],
+            ['PayNT', 'PayNT: Confirm go-live with the client', 'client_request', '11-10', '15:00', 35, 'Agreed the launch date and live credentials with the client.'],
+
+            // SterlingPay: 1.5 – 3 h
+            ['SterlingPay', 'SterlingPay: Set up merchant account', 'provider_request', '11-11', '10:00', 90, 'Created the merchant account and checked the settings.'],
+            ['SterlingPay', 'SterlingPay: Integrate payment API', 'general', '11-12', '10:00', 180, 'Connected the payment API and tested the first payments.'],
+            ['SterlingPay', 'SterlingPay: Configure webhooks and callbacks', 'general', '11-13', '10:30', 120, 'Set up webhook URLs and status callbacks.'],
+            ['SterlingPay', 'SterlingPay: Fix test payment errors', 'general', '11-16', '11:00', 165, 'Found and fixed errors from the test payments.'],
+
+            // SterlingPay Settlements: 10 min – 1 h
+            ['SterlingPay Settlements', 'SterlingPay Settlements: Check payout schedule', 'reporting', '11-17', '10:00', 10, 'Checked the payout schedule with the provider.'],
+            ['SterlingPay Settlements', 'SterlingPay Settlements: Update settlement bank details', 'provider_request', '11-18', '10:00', 40, 'Sent the settlement bank details for confirmation.'],
+            ['SterlingPay Settlements', 'SterlingPay Settlements: Verify settlement report', 'reporting', '11-19', '10:00', 25, 'Compared the settlement report with transactions.'],
+            ['SterlingPay Settlements', 'SterlingPay Settlements: Reconcile November payouts', 'reporting', '11-20', '10:00', 60, 'Reconciled payouts and noted the differences.'],
+            ['SterlingPay Settlements', 'SterlingPay Settlements: Send summary to the team', 'general', '11-23', '10:00', 15, 'Shared the settlement summary with the team.'],
+
+            // PayTech x BazPay: about 2 h
+            ['PayTech', 'PayTech: Integration with BazPay', 'general', '11-24', '10:00', 125, 'Integrated PayTech with BazPay and checked the payment flow.'],
+        ];
+    }
+
+    public function handle(): int
+    {
+        $user = User::where('email', $this->option('email'))->first();
+        if (! $user) {
+            $this->error('User not found: '.$this->option('email'));
+
+            return self::FAILURE;
+        }
+
+        $year = (int) $this->option('year');
+        $dry = (bool) $this->option('dry-run');
+        $tz = config('app.timezone');
+        $rows = [];
+        $created = $skipped = 0;
+        $minutesTotal = 0;
+
+        foreach ($this->plan() as [$hint, $title, $type, $day, $time, $minutes, $note]) {
+            $start = Carbon::createFromFormat('Y-m-d H:i', "{$year}-{$day} {$time}", $tz);
+            $stop = $start->copy()->addMinutes($minutes);
+            $project = Project::where('name', 'like', '%'.$hint.'%')->orderBy('id')->first();
+
+            $exists = Task::where('title', $title)->where('assigned_to', $user->id)->exists();
+            $rows[] = [$start->format('d M H:i'), $title, Task::TYPES[$type], $project?->name ?? '— (no project)', $minutes.' min', $exists ? 'exists' : 'new'];
+
+            if ($exists) {
+                $skipped++;
+
+                continue;
+            }
+            $minutesTotal += $minutes;
+            $created++;
+
+            if ($dry) {
+                continue;
+            }
+
+            DB::transaction(function () use ($user, $project, $title, $type, $note, $start, $stop, $minutes) {
+                // no events: this is a record of finished work, nobody should get notifications
+                $task = Task::withoutEvents(function () use ($user, $project, $title, $type, $note, $start, $stop) {
+                    $task = new Task([
+                        'project_id' => $project?->id,
+                        'creator_id' => $user->id,
+                        'assigned_to' => $user->id,
+                        'title' => $title,
+                        'description' => $note,
+                        'status' => 'done',
+                        'priority' => 'medium',
+                        'type' => $type,
+                    ]);
+                    $task->created_at = $start->copy()->startOfDay()->addHours(9);
+                    $task->updated_at = $stop;
+                    $task->save();
+
+                    return $task;
+                });
+
+                TaskTimeLog::create([
+                    'task_id' => $task->id,
+                    'user_id' => $user->id,
+                    'started_at' => $start,
+                    'stopped_at' => $stop,
+                    'duration_seconds' => $minutes * 60,
+                ]);
+            });
+        }
+
+        $this->table(['Start', 'Task', 'Type', 'Project', 'Time', ''], $rows);
+        $this->info(($dry ? '[dry run] would create ' : 'Created ')."{$created} tasks ({$skipped} already existed), ".round($minutesTotal / 60, 1).' h tracked for '.$user->name.'.');
+
+        if (collect($rows)->contains(fn ($r) => str_starts_with($r[3], '—'))) {
+            $this->warn('Some tasks have no project because no project with a matching name exists; they are global tasks. Move them in the task form if needed.');
+        }
+
+        return self::SUCCESS;
+    }
+}
