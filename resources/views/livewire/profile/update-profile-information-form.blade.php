@@ -63,6 +63,12 @@ new class extends Component
 
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
+
+            \App\Models\ActivityLog::create([
+                'user_id' => $user->id,
+                'action' => 'user_email_changed',
+                'description' => "{$user->name} changed their own email from {$user->getOriginal('email')} to {$user->email} (profile page)",
+            ]);
         }
 
         $user->save();

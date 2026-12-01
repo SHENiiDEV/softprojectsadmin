@@ -218,4 +218,39 @@ class UserPasswordChangeTest extends TestCase
             ->call('closeResetModal')
             ->assertSet('showResetModal', false);
     }
+
+    public function test_a_curator_cannot_edit_an_admin_or_grant_the_admin_role(): void
+    {
+        $component = Livewire::actingAs($this->curator)->test(Index::class)
+            ->call('openEditModal', $this->admin->id)
+            ->set('email', 'attacker@example.com')
+            ->call('saveUser')
+            ->assertSee('Only administrators can edit an administrator.');
+
+        $this->assertNotSame('attacker@example.com', $this->admin->fresh()->email);
+
+        $component->call('openEditModal', $this->worker->id)
+            ->set('role', 'admin')
+            ->call('saveUser')
+            ->assertSee('Only administrators can give the administrator role.');
+
+        $this->assertFalse($this->worker->fresh()->hasRole('admin'));
+    }
+
+    public function test_edits_are_written_to_the_activity_log_with_before_and_after(): void
+    {
+        $oldEmail = $this->worker->email;
+
+        Livewire::actingAs($this->admin)->test(Index::class)
+            ->call('openEditModal', $this->worker->id)
+            ->set('email', 'new.address@example.com')
+            ->set('role', 'manager')
+            ->call('saveUser')
+            ->assertHasNoErrors();
+
+        $log = ActivityLog::where('action', 'user_updated')->firstOrFail();
+        $this->assertSame($this->admin->id, $log->user_id);
+        $this->assertStringContainsString("email: {$oldEmail} → new.address@example.com", $log->description);
+        $this->assertStringContainsString('role: worker → manager', $log->description);
+    }
 }
