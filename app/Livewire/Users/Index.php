@@ -163,11 +163,24 @@ class Index extends Component
      */
     public function saveUser(): void
     {
+        $this->requirePermission('manage_users');
+
+        $actor = auth()->user();
+        $isAdmin = $actor->hasRole('admin');
+
         $rules = [
             'name' => 'required|string|max:255',
             'role' => 'required|in:admin,manager,curator,worker',
             'color' => 'nullable|string|max:30',
         ];
+
+        // Only an administrator may grant the admin role or touch an administrator's account;
+        // otherwise changing an admin's email + "forgot password" would be a way to take the account over.
+        if (! $isAdmin && $this->role === 'admin') {
+            session()->flash('error', 'Only administrators can give the administrator role.');
+
+            return;
+        }
 
         if ($this->editingUserId) {
             $rules['email'] = [
@@ -180,12 +193,38 @@ class Index extends Component
             $this->validate($rules);
 
             $user = User::findOrFail($this->editingUserId);
+
+            if (! $isAdmin && $user->hasRole('admin')) {
+                session()->flash('error', 'Only administrators can edit an administrator.');
+                $this->showModal = false;
+
+                return;
+            }
+
+            $before = ['name' => $user->name, 'email' => $user->email, 'role' => $user->getRoleNames()->first()];
+
             $user->update([
                 'name' => $this->name,
                 'email' => $this->email,
                 'color' => $this->color ?: '#3b82f6',
             ]);
             $user->syncRoles([$this->role]);
+
+            $changes = [];
+            foreach (['name' => $this->name, 'email' => $this->email, 'role' => $this->role] as $field => $new) {
+                if ((string) $before[$field] !== (string) $new) {
+                    $changes[] = "{$field}: {$before[$field]} → {$new}";
+                }
+            }
+
+            if ($changes) {
+                ActivityLog::create([
+                    'user_id' => $actor->id,
+                    'action' => 'user_updated',
+                    'description' => "User #{$user->id} was edited by {$actor->name} (".implode('; ', $changes).')',
+                ]);
+            }
+
             session()->flash('message', 'User successfully updated.');
         } else {
             $rules['email'] = 'required|string|email|max:255|unique:users,email';
@@ -199,6 +238,13 @@ class Index extends Component
                 'color' => $this->color ?: '#3b82f6',
             ]);
             $user->assignRole($this->role);
+
+            ActivityLog::create([
+                'user_id' => $actor->id,
+                'action' => 'user_created',
+                'description' => "User {$user->name} ({$user->email}, {$this->role}) was created by {$actor->name}",
+            ]);
+
             session()->flash('message', 'User successfully created.');
         }
 
@@ -297,6 +343,12 @@ class Index extends Component
         }
 
         $user = User::findOrFail($userId);
+        $actor = auth()->user();
+        ActivityLog::create([
+            'user_id' => $actor->id,
+            'action' => 'user_deleted',
+            'description' => "User {$user->name} ({$user->email}) was deleted by {$actor->name}",
+        ]);
         $user->delete();
         session()->flash('message', 'User successfully deleted.');
     }

@@ -8,6 +8,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 class ProductivityReport extends Component
@@ -28,6 +29,10 @@ class ProductivityReport extends Component
     public string $sortBy = 'score';
 
     public string $sortDir = 'desc';
+
+    /** Member whose details are open in the side panel (kept in the URL so it can be shared). */
+    #[Url(as: 'member', except: '')]
+    public string $detail = '';
 
     public function updatedPeriod(): void
     {
@@ -70,6 +75,16 @@ class ProductivityReport extends Component
             $this->sortBy = $column;
             $this->sortDir = $column === 'name' ? 'asc' : 'desc';
         }
+    }
+
+    public function openDetail(int $userId): void
+    {
+        $this->detail = (string) User::whereKey($userId)->value('id');
+    }
+
+    public function closeDetail(): void
+    {
+        $this->detail = '';
     }
 
     public function resetFilters(): void
@@ -212,6 +227,90 @@ class ProductivityReport extends Component
         return $sorted->values();
     }
 
+    /**
+     * Everything shown in the member panel, for the selected period.
+     */
+    private function detailFor(Carbon $from, Carbon $to, array $current, array $previous): ?array
+    {
+        $user = $this->detail !== '' ? User::with('roles')->find($this->detail) : null;
+        if (! $user) {
+            return null;
+        }
+
+        $c = $current[$user->id] ?? ['tasks_completed' => 0, 'tasks_total' => 0, 'overdue' => 0, 'seconds' => 0];
+        $p = $previous[$user->id] ?? ['tasks_completed' => 0, 'tasks_total' => 0, 'overdue' => 0, 'seconds' => 0];
+        $score = self::score($c['tasks_completed'], $c['seconds'], $c['overdue']);
+
+        $logs = TaskTimeLog::query()
+            ->with('task:id,title,project_id', 'task.project:id,name')
+            ->where('user_id', $user->id)
+            ->whereNotNull('stopped_at')
+            ->whereBetween('started_at', [$from, $to])
+            ->orderBy('started_at')
+            ->get();
+
+        // chart buckets: days (week/month), weeks (quarter); nothing for a single day
+        $buckets = [];
+        if ($this->period !== 'today') {
+            $cursor = $from->copy()->startOfDay();
+            $step = $this->period === 'quarter' ? 'week' : 'day';
+            while ($cursor->lte($to)) {
+                $key = $step === 'week' ? $cursor->copy()->startOfWeek()->format('Y-m-d') : $cursor->format('Y-m-d');
+                $buckets[$key] ??= [
+                    'label' => $step === 'week' ? $cursor->copy()->startOfWeek()->format('d M') : $cursor->format($this->period === 'week' ? 'D' : 'j'),
+                    'title' => $step === 'week' ? 'Week of '.$cursor->copy()->startOfWeek()->format('d M') : $cursor->format('D, d M'),
+                    'seconds' => 0,
+                    'weekend' => $step === 'day' && $cursor->isWeekend(),
+                ];
+                $cursor->addDay();
+            }
+            foreach ($logs as $log) {
+                $key = $this->period === 'quarter' ? $log->started_at->copy()->startOfWeek()->format('Y-m-d') : $log->started_at->format('Y-m-d');
+                if (isset($buckets[$key])) {
+                    $buckets[$key]['seconds'] += (int) $log->duration_seconds;
+                }
+            }
+        }
+
+        $byProject = $logs->groupBy(fn ($l) => $l->task?->project?->name ?? 'No project')
+            ->map(fn ($g, $name) => ['name' => $name, 'id' => $g->first()->task?->project_id, 'seconds' => (int) $g->sum('duration_seconds')])
+            ->sortByDesc('seconds')->values();
+
+        $done = Task::assignedToUser($user->id)->with('project:id,name')
+            ->where('status', 'done')->whereBetween('updated_at', [$from, $to])
+            ->orderByDesc('updated_at')->limit(8)->get();
+
+        $overdue = Task::assignedToUser($user->id)->with('project:id,name')
+            ->whereNotNull('due_date')->where('due_date', '<', now()->startOfDay())->where('status', '!=', 'done')
+            ->orderBy('due_date')->limit(6)->get();
+
+        $open = Task::assignedToUser($user->id)->where('status', '!=', 'done')->whereNull('archived_at')->count();
+
+        return [
+            'user' => $user,
+            'role' => $user->roles->pluck('name')->first(),
+            'completed' => $c['tasks_completed'],
+            'created' => $c['tasks_total'],
+            'completion' => $c['tasks_total'] > 0 ? min(100, (int) round($c['tasks_completed'] / $c['tasks_total'] * 100)) : null,
+            'hours' => round($c['seconds'] / 3600, 1),
+            'overdue_count' => $c['overdue'],
+            'open' => $open,
+            'score' => $score,
+            'score_delta' => $score - self::score($p['tasks_completed'], $p['seconds'], $p['overdue']),
+            'done_delta' => $c['tasks_completed'] - $p['tasks_completed'],
+            'hours_delta' => round(($c['seconds'] - $p['seconds']) / 3600, 1),
+            'buckets' => array_values($buckets),
+            'max_bucket' => max(1, (int) collect($buckets)->max('seconds')),
+            'by_project' => $byProject,
+            'project_total' => max(1, (int) $byProject->sum('seconds')),
+            'done_tasks' => $done,
+            'overdue_tasks' => $overdue,
+            'recent_logs' => $logs->sortByDesc('started_at')->take(8)->values(),
+            'log_count' => $logs->count(),
+            'avg_session' => $logs->count() ? (int) round($logs->sum('duration_seconds') / $logs->count()) : 0,
+        ];
+    }
+
     public function export()
     {
         [$from, $to] = $this->dateRange($this->offset);
@@ -257,6 +356,7 @@ class ProductivityReport extends Component
                 ? User::count() - $userStats->count()
                 : 0,
             'maxScore' => max(1, (int) $userStats->max('score')),
+            'member' => $this->detailFor($from, $to, $current, $previous),
         ]);
     }
 }
