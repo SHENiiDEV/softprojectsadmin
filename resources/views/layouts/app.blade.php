@@ -17,9 +17,9 @@
 
         <!-- Manifest & Favicons -->
         <link rel="manifest" href="{{ asset('manifest.json') }}">
-        <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
-        <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
-        <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}">
+        <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}?v=2">
+        <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v=2">
+        <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}?v=2">
 
         <!-- PWA Service Worker Registration -->
         <script>
@@ -85,9 +85,7 @@
                         @if(\App\Models\Setting::get('app_logo_path'))
                             <img class="h-9 w-9 object-contain rounded-xl shadow-md p-0.5 bg-white" src="{{ asset('storage/' . \App\Models\Setting::get('app_logo_path')) }}" alt="Logo">
                         @else
-                            <span class="p-2 rounded-xl bg-gradient-to-tr from-sky-400 to-indigo-600 text-white font-extrabold text-lg shadow-lg shadow-sky-500/20">
-                                SP
-                            </span>
+                            <img class="h-9 w-9 object-contain" src="{{ asset('brand/softprojects-mark.png') }}" alt="SoftProjects">
                         @endif
                         <span class="font-outfit font-bold text-lg tracking-wide text-slate-800 dark:text-white">{{ config('app.name', 'SoftProject Hub') }}</span>
                     </a>
@@ -131,9 +129,7 @@
                             @if(\App\Models\Setting::get('app_logo_path'))
                                 <img class="h-9 w-9 object-contain rounded-xl shadow-md p-0.5 bg-white" src="{{ asset('storage/' . \App\Models\Setting::get('app_logo_path')) }}" alt="Logo">
                             @else
-                                <span class="p-2 rounded-xl bg-gradient-to-tr from-sky-400 to-indigo-600 text-white font-extrabold text-lg shadow-lg">
-                                    PM
-                                </span>
+                                <img class="h-9 w-9 object-contain" src="{{ asset('brand/softprojects-mark.png') }}" alt="SoftProjects">
                             @endif
                             <span class="font-outfit font-bold text-lg tracking-wide text-slate-800 dark:text-white">{{ config('app.name', 'SoftProject Hub') }}</span>
                         </a>

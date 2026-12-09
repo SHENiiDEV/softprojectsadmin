@@ -1,8 +1,9 @@
-const CACHE_NAME = 'softproject-pwa-v3';
+const CACHE_NAME = 'softproject-pwa-v4';
 const STATIC_ASSETS = [
     '/',
     '/manifest.json',
     '/favicon.png',
+    '/brand/softprojects-mark.png',
     '/pwa-192x192.png',
     '/pwa-512x512.png',
     '/apple-touch-icon.png'
