@@ -17,9 +17,9 @@
 
         <!-- Manifest & Favicons -->
         <link rel="manifest" href="{{ asset('manifest.json') }}">
-        <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
-        <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
-        <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}">
+        <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}?v=2">
+        <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v=2">
+        <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}?v=2">
 
         <!-- Fonts (Outfit + Inter) -->
         <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -41,9 +41,8 @@
                 <!-- Logo -->
                 <div class="mb-8 transform hover:scale-105 transition-all duration-300">
                     <a href="/" class="flex flex-col items-center gap-3" wire:navigate>
-                        <div class="p-3.5 rounded-2xl bg-gradient-to-tr from-sky-400 to-indigo-600 shadow-xl shadow-sky-500/10 ring-1 ring-white/10">
-                            <x-application-logo class="w-12 h-12 fill-current text-white" />
-                        </div>
+                        <img src="{{ asset('brand/softprojects-mark.png') }}" alt="SoftProjects" class="h-20 w-20 object-contain drop-shadow-[0_8px_24px_rgba(56,130,246,0.35)]">
+                        <span class="font-outfit font-extrabold text-2xl tracking-tight text-white">Soft<span class="text-sky-400">Projects</span></span>
                     </a>
                 </div>
 
