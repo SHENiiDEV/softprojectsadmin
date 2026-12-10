@@ -40,6 +40,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'manage_scam_links',
             'view_reports',
             'manage_users',
+            'manage_partners',
+            'view_own_earnings',
         ];
 
         foreach ($permissions as $p) {
@@ -70,6 +72,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'view_scam_links',
             'manage_scam_links',
             'view_reports',
+            'view_own_earnings',
         ]);
 
         $curatorRole = Role::findOrCreate('curator', 'web');
@@ -88,6 +91,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'view_scam_links',
             'manage_scam_links',
             'manage_users',
+            'view_own_earnings',
         ]);
 
         $workerRole = Role::findOrCreate('worker', 'web');
@@ -99,7 +103,12 @@ class RolesAndPermissionsSeeder extends Seeder
             'view_calendar',
             'view_activity',
             'view_scam_links',
+            'view_own_earnings',
         ]);
+
+        // External partners only get the partner cabinet
+        $partnerRole = Role::findOrCreate('partner', 'web');
+        $partnerRole->syncPermissions(['view_own_earnings']);
 
         // Create default users (idempotent, using updateOrCreate)
         $admin = User::updateOrCreate(

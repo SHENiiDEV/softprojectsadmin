@@ -67,6 +67,32 @@
                     @error('responsible_user_id') <span class="text-[10px] text-rose-500 mt-1 block">{{ $message }}</span> @enderror
                 </div>
 
+                @if(config('features.partners') && auth()->user()->can('manage_partners'))
+                    <div class="md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-xl bg-violet-50/60 dark:bg-violet-950/20 border border-violet-100 dark:border-violet-900/40">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Partner Model</label>
+                            <select wire:model="partner_model" class="w-full px-3.5 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs">
+                                <option value="">Inherit (company / client)</option>
+                                <option value="fixed">Fixed</option>
+                                <option value="percent">Percent</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Billing</label>
+                            <select wire:model="billing_mode" class="w-full px-3.5 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs">
+                                <option value="">Inherit (company)</option>
+                                <option value="subscription">Subscription (monthly from next month)</option>
+                                <option value="project_sale">Project sale (monthly from delivery month)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Delivered</label>
+                            <input type="date" wire:model="delivered_at" class="w-full px-3.5 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs">
+                            @error('delivered_at') <span class="text-[10px] text-rose-500 mt-1 block">{{ $message }}</span> @enderror
+                        </div>
+                    </div>
+                @endif
+
                 <!-- Status -->
                 <div>
                     <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Integration Status <span class="text-rose-500">*</span></label>

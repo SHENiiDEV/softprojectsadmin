@@ -174,6 +174,43 @@
                             <input type="text" wire:model="ubo" class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800/80 rounded-xl text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all duration-200" placeholder="e.g., David (SuperVerify)">
                             @error('ubo') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
                         </div>
+
+                        @if(config('features.partners') && auth()->user()->can('manage_partners'))
+                            <div class="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-violet-50/60 dark:bg-violet-950/20 border border-violet-100 dark:border-violet-900/40">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Director Curator (user)</label>
+                                    <select wire:model="curator_user_id" class="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm">
+                                        <option value="">Not linked</option>
+                                        @foreach($curatorCandidates as $cu)<option value="{{ $cu->id }}">{{ $cu->name }}</option>@endforeach
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Curator monthly fee (EUR)</label>
+                                    <input type="number" step="0.01" wire:model="curator_monthly_fee" class="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm">
+                                    @error('curator_monthly_fee') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Fee starts</label>
+                                    <input type="date" wire:model="curator_fee_start" class="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Partner Model</label>
+                                    <select wire:model="partner_model" class="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm">
+                                        <option value="">Inherit (client)</option>
+                                        <option value="fixed">Fixed</option>
+                                        <option value="percent">Percent</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Billing</label>
+                                    <select wire:model="billing_mode" class="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm">
+                                        <option value="">Subscription (default)</option>
+                                        <option value="subscription">Subscription</option>
+                                        <option value="project_sale">Project sale</option>
+                                    </select>
+                                </div>
+                            </div>
+                        @endif
                     </div>
                 </div>
 

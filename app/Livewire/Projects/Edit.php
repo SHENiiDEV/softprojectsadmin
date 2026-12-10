@@ -23,6 +23,17 @@ class Edit extends Component
 
     public string $ubo = '';
 
+    /** Partner terms: only admins (manage_partners) can see or change them. */
+    public string $partner_model = '';
+
+    public string $billing_mode = '';
+
+    public ?int $curator_user_id = null;
+
+    public string $curator_monthly_fee = '';
+
+    public string $curator_fee_start = '';
+
     public string $mcc = '';
 
     public string $phone_krisp = '';
@@ -57,6 +68,11 @@ class Edit extends Component
         $this->status = $project->status;
         $this->integration_status = $project->integration_status ?? 'pending';
         $this->ubo = $project->ubo ?? '';
+        $this->partner_model = (string) $project->partner_model;
+        $this->billing_mode = (string) $project->billing_mode;
+        $this->curator_user_id = $project->curator_user_id;
+        $this->curator_monthly_fee = $project->curator_monthly_fee !== null ? (string) $project->curator_monthly_fee : '';
+        $this->curator_fee_start = $project->curator_fee_start?->toDateString() ?? '';
         $this->mcc = $project->mcc ?? '';
         $this->notes = $project->notes ?? '';
         $this->manager_id = $project->manager_id;
@@ -90,6 +106,11 @@ class Edit extends Component
             'status' => 'required|string',
             'integration_status' => 'required|string',
             'ubo' => 'nullable|string|max:255',
+            'partner_model' => 'nullable|in:fixed,percent',
+            'billing_mode' => 'nullable|in:subscription,project_sale',
+            'curator_user_id' => 'nullable|exists:users,id',
+            'curator_monthly_fee' => 'nullable|numeric|min:0|max:1000000',
+            'curator_fee_start' => 'nullable|date',
             'mcc' => 'nullable|string|max:255',
             'phone_krisp' => 'nullable|string',
             'phone_zadarma' => 'nullable|string',
@@ -138,7 +159,13 @@ class Edit extends Component
             'client_id' => $this->client_id ?: null,
             'settlement_bank_1' => $this->settlement_bank_1 ?: null,
             'settlement_bank_2' => $this->settlement_bank_2 ?: null,
-        ]);
+        ] + (auth()->user()->can('manage_partners') ? [
+            'partner_model' => $this->partner_model ?: null,
+            'billing_mode' => $this->billing_mode ?: null,
+            'curator_user_id' => $this->curator_user_id ?: null,
+            'curator_monthly_fee' => $this->curator_monthly_fee !== '' ? $this->curator_monthly_fee : null,
+            'curator_fee_start' => $this->curator_fee_start ?: null,
+        ] : []));
 
         if ($this->website) {
             $primaryWebsite = $this->project->websites()->orderBy('id')->first();
@@ -174,6 +201,7 @@ class Edit extends Component
             'managers' => $managers,
             'allUsers' => $allUsers,
             'clients' => $clients,
+            'curatorCandidates' => User::orderBy('name')->get(['id', 'name']),
         ]);
     }
 }

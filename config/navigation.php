@@ -25,6 +25,7 @@ return [
             'label' => null,
             'items' => [
                 ['key' => 'dashboard', 'label' => 'Dashboard', 'route' => 'dashboard', 'active' => 'dashboard', 'icon' => 'fa-gauge-high'],
+                ['key' => 'my-earnings', 'label' => 'My earnings', 'route' => 'partner.dashboard', 'active' => 'partner.*', 'icon' => 'fa-coins', 'feature' => 'partners', 'permission' => 'view_own_earnings'],
                 ['key' => 'my-work', 'label' => 'My Work', 'route' => 'my.work', 'active' => 'my.work', 'icon' => 'fa-user-check', 'feature' => 'my_work', 'permission' => 'view_tasks'],
             ],
         ],
@@ -65,6 +66,7 @@ return [
         [
             'label' => 'Administration',
             'items' => [
+                ['key' => 'partners', 'label' => 'Partners', 'route' => 'partners.index', 'active' => 'partners.*', 'icon' => 'fa-handshake', 'feature' => 'partners', 'permission' => 'manage_partners'],
                 ['key' => 'email-templates', 'label' => 'Email Templates', 'route' => 'settings.email-templates', 'active' => 'settings.email-templates', 'icon' => 'fa-file-invoice', 'permission' => 'view_tasks'],
                 ['key' => 'users', 'label' => 'Users', 'route' => 'users.index', 'active' => 'users.*', 'icon' => 'fa-user-gear', 'feature' => 'users', 'permission' => 'manage_users'],
                 ['key' => 'settings', 'label' => 'Settings', 'route' => 'settings', 'active' => 'settings', 'icon' => 'fa-gear', 'feature' => 'settings_panel', 'role' => 'admin'],

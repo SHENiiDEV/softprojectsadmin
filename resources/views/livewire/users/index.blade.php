@@ -79,6 +79,7 @@
                     <option value="manager">Manager</option>
                     <option value="curator">Curator</option>
                     <option value="worker">Worker</option>
+                    <option value="partner">Partner</option>
                 </select>
             </div>
         </div>
@@ -122,6 +123,7 @@
                                     @if($userItem->hasRole('admin')) bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400
                                     @elseif($userItem->hasRole('manager')) bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400
                                     @elseif($userItem->hasRole('curator')) bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400
+                                    @elseif($userItem->hasRole('partner')) bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400
                                     @else bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 @endif">
                                     {{ $userItem->roles->first()?->name ?? 'None' }}
                                 </span>
@@ -264,6 +266,7 @@
                             <option value="worker">Worker</option>
                             <option value="curator">Curator</option>
                             <option value="manager">Manager</option>
+                            <option value="partner">Partner (limited cabinet)</option>
                             <option value="admin">Admin</option>
                         </select>
                         @error('role') <span class="text-xs text-rose-600 mt-1 block">{{ $message }}</span> @enderror

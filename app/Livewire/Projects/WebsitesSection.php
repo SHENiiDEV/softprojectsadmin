@@ -66,6 +66,13 @@ class WebsitesSection extends Component
 
     public ?int $responsible_user_id = null;
 
+    /** Partner terms: only admins (manage_partners) can see or change them. */
+    public string $partner_model = '';
+
+    public string $billing_mode = '';
+
+    public string $delivered_at = '';
+
     public array $gateways = [];
 
     /**
@@ -159,6 +166,9 @@ class WebsitesSection extends Component
             'name' => 'required|string|max:255',
             'url' => 'required|url',
             'responsible_user_id' => 'nullable|exists:users,id',
+            'partner_model' => 'nullable|in:fixed,percent',
+            'billing_mode' => 'nullable|in:subscription,project_sale',
+            'delivered_at' => 'nullable|date',
             'status' => 'required|in:Live,Test,No integration',
             'gateways' => 'nullable|array',
             'gateways.*' => 'string|in:'.implode(',', $available),
@@ -272,6 +282,9 @@ class WebsitesSection extends Component
         $this->url = $website->url;
         $this->status = $website->status ?? 'No integration';
         $this->responsible_user_id = $website->responsible_user_id;
+        $this->partner_model = (string) $website->partner_model;
+        $this->billing_mode = (string) $website->billing_mode;
+        $this->delivered_at = $website->delivered_at?->toDateString() ?? '';
         $this->gateways = $website->gateways ?? [];
         $this->socials = collect($website->socialProfiles())
             ->mapWithKeys(fn (array $profile) => [Str::slug($profile['network']) => [
@@ -283,6 +296,20 @@ class WebsitesSection extends Component
         $this->visa_status = $website->visa_status ?? 'Stopped';
         $this->mastercard_status = $website->mastercard_status ?? 'Stopped';
         $this->showForm = true;
+    }
+
+    /** @return array<string, mixed> */
+    private function partnerPayload(): array
+    {
+        if (! auth()->user()->can('manage_partners')) {
+            return [];
+        }
+
+        return [
+            'partner_model' => $this->partner_model ?: null,
+            'billing_mode' => $this->billing_mode ?: null,
+            'delivered_at' => $this->delivered_at ?: null,
+        ];
     }
 
     public function save(): void
@@ -302,7 +329,7 @@ class WebsitesSection extends Component
                 'socials' => $this->socialsPayload($website),
                 'visa_status' => $this->visa_status,
                 'mastercard_status' => $this->mastercard_status,
-            ]);
+            ] + $this->partnerPayload());
             session()->flash('message', 'Website successfully updated.');
         } else {
             $this->project->websites()->create([
@@ -314,7 +341,7 @@ class WebsitesSection extends Component
                 'socials' => $this->socialsPayload(),
                 'visa_status' => $this->visa_status,
                 'mastercard_status' => $this->mastercard_status,
-            ]);
+            ] + $this->partnerPayload());
             session()->flash('message', 'New website successfully added.');
         }
 
@@ -384,6 +411,9 @@ class WebsitesSection extends Component
         $this->url = '';
         $this->status = 'No integration';
         $this->responsible_user_id = null;
+        $this->partner_model = '';
+        $this->billing_mode = '';
+        $this->delivered_at = '';
         $this->gateways = [];
         $this->socials = [];
         $this->newSocialName = '';

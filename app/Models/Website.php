@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['project_id', 'responsible_user_id', 'name', 'url', 'status', 'gateways', 'socials', 'visa_status', 'mastercard_status'])]
+#[Fillable(['project_id', 'responsible_user_id', 'name', 'url', 'status', 'gateways', 'socials', 'visa_status', 'mastercard_status', 'partner_model', 'billing_mode', 'delivered_at'])]
 class Website extends Model
 {
     use HasFactory;
@@ -52,6 +52,7 @@ class Website extends Model
         return [
             'gateways' => 'array',
             'socials' => 'array',
+            'delivered_at' => 'date',
         ];
     }
 

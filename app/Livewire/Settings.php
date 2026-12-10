@@ -20,6 +20,8 @@ class Settings extends Component
     public array $rolePermissions = [];
 
     public array $permissionsList = [
+        'manage_partners' => 'Manage Partners (all accruals, terms, curator mapping)',
+        'view_own_earnings' => 'View own earnings',
         'view_projects' => 'View Companies Registry',
         'manage_projects' => 'Manage Companies (Create/Edit/Archive)',
         'view_tasks' => 'View Kanban Board',

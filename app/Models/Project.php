@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
-#[Fillable(['name', 'status', 'integration_status', 'ubo', 'mcc', 'phones', 'emails', 'notes', 'archived_at', 'manager_id', 'client_id', 'settlement_bank_1', 'settlement_bank_2'])]
+#[Fillable(['name', 'status', 'integration_status', 'ubo', 'mcc', 'phones', 'emails', 'notes', 'archived_at', 'manager_id', 'client_id', 'settlement_bank_1', 'settlement_bank_2', 'partner_model', 'billing_mode', 'curator_user_id', 'curator_monthly_fee', 'curator_fee_currency', 'curator_fee_start'])]
 class Project extends Model implements HasMedia
 {
     /** @use HasFactory<ProjectFactory> */
@@ -185,7 +185,17 @@ class Project extends Model implements HasMedia
             'phones' => 'array',
             'emails' => 'array',
             'archived_at' => 'datetime',
+            'curator_fee_start' => 'date',
+            'curator_monthly_fee' => 'decimal:2',
         ];
+    }
+
+    /**
+     * Director Curator as a real person (partner or colleague). The old free-text `ubo` stays as history.
+     */
+    public function curatorUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'curator_user_id');
     }
 
     public function scopeNotArchived($query)

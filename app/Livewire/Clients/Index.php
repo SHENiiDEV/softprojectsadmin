@@ -32,6 +32,9 @@ class Index extends Component
     // Form inputs
     public string $name = '';
 
+    /** Only admins (manage_partners) can see or change it. */
+    public string $partner_model = '';
+
     protected $queryString = [
         'search' => ['except' => ''],
         'viewMode' => ['except' => 'table'],
@@ -75,6 +78,7 @@ class Index extends Component
         $this->resetValidation();
         $this->clientId = null;
         $this->name = '';
+        $this->partner_model = '';
         $this->showModal = true;
     }
 
@@ -86,6 +90,7 @@ class Index extends Component
         $client = Client::findOrFail($id);
         $this->clientId = $client->id;
         $this->name = $client->name;
+        $this->partner_model = (string) $client->partner_model;
         $this->showModal = true;
     }
 
@@ -101,18 +106,17 @@ class Index extends Component
 
         $this->validate([
             'name' => 'required|string|max:255',
+            'partner_model' => 'nullable|in:fixed,percent',
         ]);
+
+        $partner = auth()->user()->can('manage_partners') ? ['partner_model' => $this->partner_model ?: null] : [];
 
         if ($this->clientId) {
             $client = Client::findOrFail($this->clientId);
-            $client->update([
-                'name' => $this->name,
-            ]);
+            $client->update(['name' => $this->name] + $partner);
             session()->flash('message', 'Client successfully updated.');
         } else {
-            Client::create([
-                'name' => $this->name,
-            ]);
+            Client::create(['name' => $this->name] + $partner);
             session()->flash('message', 'Client successfully created.');
         }
 
