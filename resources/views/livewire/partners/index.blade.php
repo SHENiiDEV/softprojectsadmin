@@ -15,6 +15,7 @@
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">What we owe partners and colleagues under the Fixed model. Bookkeeping only: nothing is paid from the panel, "paid" is a manual marker.</p>
         </div>
         <div class="flex flex-wrap gap-2 items-center">
+            <a href="{{ route('partners.agents') }}" class="{{ $btn }} !bg-emerald-600 hover:!bg-emerald-700"><i class="fa-solid fa-user-tie mr-1"></i>Sales agents</a>
             <a href="{{ route('partners.mapping') }}" class="{{ $btn }} !bg-violet-600 hover:!bg-violet-700"><i class="fa-solid fa-link mr-1"></i>Curator mapping</a>
             <button type="button" wire:click="accrueNow" class="{{ $btn }}"><i class="fa-solid fa-rotate mr-1"></i>Recalculate month</button>
         </div>

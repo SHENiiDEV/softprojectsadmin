@@ -65,6 +65,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/my-earnings', \App\Livewire\Partners\Cabinet::class)->middleware(['feature:partners', 'permission:view_own_earnings'])->name('partner.dashboard');
     Route::get('/partners', \App\Livewire\Partners\Index::class)->middleware(['feature:partners', 'permission:manage_partners'])->name('partners.index');
+    Route::get('/partners/agents', \App\Livewire\Partners\Agents::class)->middleware(['feature:partners', 'permission:manage_partners'])->name('partners.agents');
     Route::get('/partners/mapping', \App\Livewire\Partners\Mapping::class)->middleware(['feature:partners', 'permission:manage_partners'])->name('partners.mapping');
 });
 
