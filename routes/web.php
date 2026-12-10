@@ -62,6 +62,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/settings/email-templates', EmailTemplates::class)->middleware('permission:view_tasks')->name('settings.email-templates');
 
     Route::view('profile', 'profile')->name('profile');
+
+    Route::get('/my-earnings', \App\Livewire\Partners\Cabinet::class)->middleware(['feature:partners', 'permission:view_own_earnings'])->name('partner.dashboard');
+    Route::get('/partners', \App\Livewire\Partners\Index::class)->middleware(['feature:partners', 'permission:manage_partners'])->name('partners.index');
+    Route::get('/partners/mapping', \App\Livewire\Partners\Mapping::class)->middleware(['feature:partners', 'permission:manage_partners'])->name('partners.mapping');
 });
 
 Route::get('/portal/{hash}', ClientPortal::class)->middleware(['feature:client_portal', 'throttle:60,1'])->name('client.portal');

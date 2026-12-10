@@ -11,7 +11,7 @@ class Client extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'hash'];
+    protected $fillable = ['name', 'hash', 'partner_model'];
 
     protected static function boot()
     {

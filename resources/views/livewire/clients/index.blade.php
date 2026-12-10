@@ -413,6 +413,16 @@
                                 <input type="text" wire:model="name" placeholder="e.g., APS, Chilly, Marvli" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all duration-150">
                                 @error('name') <span class="text-[10px] text-rose-500 mt-1 block">{{ $message }}</span> @enderror
                             </div>
+                            @if(config('features.partners') && auth()->user()->can('manage_partners'))
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Partner Model</label>
+                                    <select wire:model="partner_model" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-sm">
+                                        <option value="">None (old way, no accruals)</option>
+                                        <option value="fixed">Fixed</option>
+                                        <option value="percent">Percent (settled outside)</option>
+                                    </select>
+                                </div>
+                            @endif
                         </div>
 
                         <!-- Footer -->

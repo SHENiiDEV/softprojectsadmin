@@ -170,14 +170,14 @@ class Index extends Component
 
         $rules = [
             'name' => 'required|string|max:255',
-            'role' => 'required|in:admin,manager,curator,worker',
+            'role' => 'required|in:admin,manager,curator,worker,partner',
             'color' => 'nullable|string|max:30',
         ];
 
         // Only an administrator may grant the admin role or touch an administrator's account;
         // otherwise changing an admin's email + "forgot password" would be a way to take the account over.
-        if (! $isAdmin && $this->role === 'admin') {
-            session()->flash('error', 'Only administrators can give the administrator role.');
+        if (! $isAdmin && in_array($this->role, ['admin', 'partner'], true)) {
+            session()->flash('error', 'Only administrators can give the administrator or partner role.');
 
             return;
         }

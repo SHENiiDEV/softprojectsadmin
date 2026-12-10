@@ -31,6 +31,7 @@ return [
     'smm' => env('ENABLE_SMM', false),
     'company_comments' => env('ENABLE_COMPANY_COMMENTS', false),
     'productivity_report' => env('ENABLE_PRODUCTIVITY_REPORT', false),
+    'partners' => env('ENABLE_PARTNERS', false),
 
     // Kanban-specific Feature Toggles
     'task_comments' => env('ENABLE_TASK_COMMENTS', true),
