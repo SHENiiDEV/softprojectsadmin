@@ -33,6 +33,17 @@ class ClientRequestTest extends TestCase
         $this->assertSame('client_request', $task->type);
     }
 
+    public function test_director_order_ignores_a_stale_director_country(): void
+    {
+        $client = Client::create(['name' => 'Acme']);
+
+        Livewire::actingAs($this->portalUser($client))->test(Requests::class)
+            ->set('type', 'director')->set('country', 'LV')->set('director_country', 'XX')
+            ->call('submit')->assertHasNoErrors();
+
+        $this->assertNull(ClientRequest::firstOrFail()->director_country);
+    }
+
     public function test_mixed_currencies_are_not_summed_and_unknown_country_is_rejected(): void
     {
         $client = Client::create(['name' => 'Acme']);
