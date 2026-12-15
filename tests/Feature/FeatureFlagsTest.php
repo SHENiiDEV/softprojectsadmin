@@ -245,6 +245,7 @@ class FeatureFlagsTest extends TestCase
             'project_id' => $project->id,
             'creator_id' => $this->user->id,
             'status' => 'todo',
+            'type' => 'client_request',
             'priority' => 'medium',
         ]);
 
