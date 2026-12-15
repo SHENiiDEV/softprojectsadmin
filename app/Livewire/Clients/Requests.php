@@ -5,6 +5,7 @@ namespace App\Livewire\Clients;
 use App\Models\ActivityLog;
 use App\Models\ClientRequest;
 use App\Models\Task;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 /**
@@ -43,10 +44,14 @@ class Requests extends Component
         $prices = config('partners.client_prices');
         $client = $user->client;
 
+        // A director order has no separate "director country" field: whatever was left there is dropped.
+        $this->director_country = $this->type === 'company' ? strtoupper(trim((string) $this->director_country)) : '';
+        $this->country = strtoupper(trim((string) $this->country));
+
         $this->validate([
-            'type' => 'required|in:company,director',
-            'country' => ['required', 'string', 'size:2', 'in:'.implode(',', array_keys($this->type === 'company' ? $prices['company'] : $prices['director']))],
-            'director_country' => ['nullable', 'string', 'size:2', 'in:'.implode(',', array_keys($prices['director']))],
+            'type' => ['required', Rule::in(['company', 'director'])],
+            'country' => ['required', 'string', Rule::in(array_keys($this->type === 'company' ? $prices['company'] : $prices['director']))],
+            'director_country' => ['nullable', 'string', Rule::in(array_keys($prices['director']))],
             'company_name' => 'nullable|string|max:255',
             'project_id' => 'nullable|integer',
             'notes' => 'nullable|string|max:3000',
