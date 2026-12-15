@@ -25,10 +25,10 @@ class ClientPricing
             $lines[] = ['label' => "Nominee director ({$directorCountry})", 'amount' => (float) $row['amount'], 'currency' => $row['currency']];
         }
 
-        $sites = $project->exists ? $project->websites()->count() : 0;
+        $sites = $project->exists ? $project->websites()->where('status', config('partners.live_status'))->count() : 0;
         if ($sites > 0) {
             $row = $prices['website'];
-            $lines[] = ['label' => "Websites ({$sites} × {$row['amount']})", 'amount' => (float) $row['amount'] * $sites, 'currency' => $row['currency']];
+            $lines[] = ['label' => "Live websites ({$sites} × {$row['amount']})", 'amount' => (float) $row['amount'] * $sites, 'currency' => $row['currency']];
         }
 
         $totals = [];
