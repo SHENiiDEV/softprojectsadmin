@@ -57,7 +57,7 @@ class Margin extends Component
         $revenue = [];
         $costs = $unallocated;
 
-        Project::query()->notArchived()->with(['client', 'websites.client'])->orderBy('name')->get()
+        Project::query()->notArchived()->with(['client', 'clients', 'websites.client'])->orderBy('name')->get()
             ->filter(fn (Project $p) => PartnerModel::forCompany($p) === 'fixed'
                 || $p->websites->contains(fn ($w) => PartnerModel::forWebsite($w) === 'fixed'))
             ->each(function (Project $p) use ($pricing, $costByProject, &$rows, &$revenue, &$costs) {

@@ -23,8 +23,15 @@ class Edit extends Component
 
     public string $ubo = '';
 
-    /** Partner terms: only admins (manage_partners) can see or change them. */
-    public string $partner_model = '';
+    /**
+     * Clients of this company, each with its own partner terms (terms: only admins with manage_partners).
+     *
+     * @var array<int, array{client_id: int, partner_model: string, percent_rate: string}>
+     */
+    public array $links = [];
+
+    /** Picker for adding a client to the company. */
+    public ?int $newLinkClient = null;
 
     public string $billing_mode = '';
 
@@ -72,7 +79,11 @@ class Edit extends Component
         $this->status = $project->status;
         $this->integration_status = $project->integration_status ?? 'pending';
         $this->ubo = $project->ubo ?? '';
-        $this->partner_model = (string) $project->partner_model;
+        $this->links = $project->clients->map(fn ($c) => [
+            'client_id' => $c->id,
+            'partner_model' => (string) $c->pivot->partner_model,
+            'percent_rate' => $c->pivot->percent_rate !== null ? rtrim(rtrim((string) $c->pivot->percent_rate, '0'), '.') : '',
+        ])->values()->all();
         $this->billing_mode = (string) $project->billing_mode;
         $this->company_country = (string) $project->company_country;
         $this->director_country = (string) $project->director_country;
@@ -112,7 +123,9 @@ class Edit extends Component
             'status' => 'required|string',
             'integration_status' => 'required|string',
             'ubo' => 'nullable|string|max:255',
-            'partner_model' => 'nullable|in:fixed,percent',
+            'links.*.client_id' => 'required|exists:clients,id|distinct',
+            'links.*.partner_model' => 'nullable|in:fixed,percent',
+            'links.*.percent_rate' => 'nullable|numeric|min:0|max:100',
             'billing_mode' => 'nullable|in:subscription,project_sale',
             'company_country' => 'nullable|string|size:2',
             'director_country' => 'nullable|string|size:2',
@@ -132,6 +145,33 @@ class Edit extends Component
             'director_name' => 'required|string|max:255',
             'director_fee_status' => 'required|string',
         ];
+    }
+
+    public function updatedNewLinkClient(): void
+    {
+        $id = (int) $this->newLinkClient;
+        $this->newLinkClient = null;
+
+        if ($id > 0 && Client::whereKey($id)->exists() && ! collect($this->links)->contains('client_id', $id)) {
+            $this->links[] = ['client_id' => $id, 'partner_model' => '', 'percent_rate' => ''];
+            $this->client_id ??= $id;
+        }
+    }
+
+    public function removeLink(int $clientId): void
+    {
+        $this->links = collect($this->links)->reject(fn ($l) => $l['client_id'] === $clientId)->values()->all();
+
+        if ($this->client_id === $clientId) {
+            $this->client_id = $this->links[0]['client_id'] ?? null;
+        }
+    }
+
+    public function makeMain(int $clientId): void
+    {
+        if (collect($this->links)->contains('client_id', $clientId)) {
+            $this->client_id = $clientId;
+        }
     }
 
     public function save(): void
@@ -154,6 +194,10 @@ class Edit extends Component
             $emails['Private'] = $this->email_private;
         }
 
+        $this->client_id = collect($this->links)->contains('client_id', $this->client_id)
+            ? $this->client_id
+            : ($this->links[0]['client_id'] ?? null);
+
         $this->project->update([
             'name' => $this->name,
             'status' => $this->status,
@@ -168,7 +212,6 @@ class Edit extends Component
             'settlement_bank_1' => $this->settlement_bank_1 ?: null,
             'settlement_bank_2' => $this->settlement_bank_2 ?: null,
         ] + (auth()->user()->can('manage_partners') ? [
-            'partner_model' => $this->partner_model ?: null,
             'billing_mode' => $this->billing_mode ?: null,
             'company_country' => $this->company_country ?: null,
             'director_country' => $this->director_country ?: null,
@@ -176,6 +219,21 @@ class Edit extends Component
             'curator_monthly_fee' => $this->curator_monthly_fee !== '' ? $this->curator_monthly_fee : null,
             'curator_fee_start' => $this->curator_fee_start ?: null,
         ] : []));
+
+        // Links: the client list is saved for everybody, the terms only by admins (others keep what is there).
+        $canTerms = auth()->user()->can('manage_partners');
+        $existing = $this->project->clients()->get()->keyBy('id');
+        $sync = [];
+        foreach ($this->links as $link) {
+            $old = $existing->get($link['client_id'])?->pivot;
+            $sync[$link['client_id']] = $canTerms
+                ? [
+                    'partner_model' => $link['partner_model'] ?: null,
+                    'percent_rate' => ($link['partner_model'] === 'percent' && $link['percent_rate'] !== '') ? $link['percent_rate'] : null,
+                ]
+                : ['partner_model' => $old?->partner_model, 'percent_rate' => $old?->percent_rate];
+        }
+        $this->project->clients()->sync($sync);
 
         if ($this->website) {
             $primaryWebsite = $this->project->websites()->orderBy('id')->first();
@@ -211,6 +269,7 @@ class Edit extends Component
             'managers' => $managers,
             'allUsers' => $allUsers,
             'clients' => $clients,
+            'linkedClientNames' => $clients->pluck('name', 'id'),
             'clientPrice' => auth()->user()->can('manage_partners')
                 ? app(\App\Services\Partners\ClientPricing::class)->forProject($this->project, $this->company_country, $this->director_country)
                 : null,

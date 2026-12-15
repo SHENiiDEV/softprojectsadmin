@@ -42,7 +42,7 @@ class CompanyHealthScore extends Component
         }
 
         if (! empty($this->filterClient)) {
-            $query->where('client_id', $this->filterClient);
+            $query->whereHas('clients', fn ($q) => $q->where('clients.id', $this->filterClient));
         }
 
         // Companies whose KYB task is finished (Approved / Completed)

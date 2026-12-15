@@ -165,7 +165,7 @@ class Index extends Component
                 if ($this->filterClient === 'none') {
                     $query->whereNull('client_id');
                 } else {
-                    $query->where('client_id', $this->filterClient);
+                    $query->whereHas('clients', fn ($q) => $q->where('clients.id', $this->filterClient));
                 }
             })
             ->when($this->filterManager, function ($query) {

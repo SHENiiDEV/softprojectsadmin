@@ -62,6 +62,7 @@ class ClientCabinetTest extends TestCase
         $sterling = Client::create(['name' => 'SterlingPay', 'partner_model' => 'fixed']);
         $ezzy = Client::create(['name' => 'Ezzygate', 'partner_model' => 'fixed']);
         $company = Project::factory()->create(['name' => 'WEBYSOFT', 'client_id' => $sterling->id, 'company_country' => 'LT', 'director_country' => 'LV']);
+        $company->clients()->attach($ezzy->id);
         $company->websites()->create(['name' => 'crowdplay', 'url' => 'https://crowdplay.test', 'status' => 'Live']);
         $company->websites()->create(['name' => 'ezzy-shop', 'url' => 'https://ezzy.test', 'status' => 'Live', 'client_id' => $ezzy->id]);
 
@@ -69,9 +70,9 @@ class ClientCabinetTest extends TestCase
         Livewire::actingAs($this->clientUser($sterling))->test(Cabinet::class)
             ->assertSee('WEBYSOFT')->assertSee('€1,100.00')->assertSee('crowdplay')->assertDontSee('ezzy-shop');
 
-        // Ezzygate: only its own site, no company name and no company fees
+        // Ezzygate: linked to the company, but only its own site is charged (no company or director fees)
         Livewire::actingAs($this->clientUser($ezzy))->test(Cabinet::class)
-            ->assertSee('ezzy-shop')->assertSee('€300.00')->assertDontSee('WEBYSOFT')->assertDontSee('crowdplay');
+            ->assertSee('ezzy-shop')->assertSee('€300.00')->assertDontSee('crowdplay')->assertDontSee('€1,100.00');
     }
 
     public function test_site_client_decides_the_partner_model_of_the_site(): void

@@ -40,7 +40,7 @@ class Cabinet extends Component
             ->select('id', 'name', 'url', 'status', 'visa_status', 'mastercard_status', 'delivered_at')
             ->orderBy('name')->get();
 
-        $companies = Project::query()->where('curator_user_id', $user->id)
+        $companies = Project::query()->where('curator_user_id', $user->id)->with(['client', 'clients'])
             ->select('id', 'name', 'status', 'archived_at', 'curator_monthly_fee', 'curator_fee_currency', 'curator_fee_start', 'partner_model')
             ->orderBy('name')->get();
 

@@ -72,6 +72,9 @@ class WebsitesSection extends Component
     /** Billed to another client than the company's (empty = the company's client). */
     public ?int $site_client_id = null;
 
+    /** ours = our website (charged, web manager earns); client = the client's own website (nothing charged). */
+    public string $kind = 'ours';
+
     public string $billing_mode = '';
 
     public string $delivered_at = '';
@@ -170,7 +173,8 @@ class WebsitesSection extends Component
             'url' => 'required|url',
             'responsible_user_id' => 'nullable|exists:users,id',
             'partner_model' => 'nullable|in:fixed,percent',
-            'site_client_id' => 'nullable|exists:clients,id',
+            'kind' => 'required|in:ours,client',
+            'site_client_id' => ['nullable', 'exists:clients,id', \Illuminate\Validation\Rule::in($this->project->clients()->pluck('clients.id')->all())],
             'billing_mode' => 'nullable|in:subscription,project_sale',
             'delivered_at' => 'nullable|date',
             'status' => 'required|in:Live,Test,No integration',
@@ -288,6 +292,7 @@ class WebsitesSection extends Component
         $this->responsible_user_id = $website->responsible_user_id;
         $this->partner_model = (string) $website->partner_model;
         $this->site_client_id = $website->client_id;
+        $this->kind = $website->kind ?? 'ours';
         $this->billing_mode = (string) $website->billing_mode;
         $this->delivered_at = $website->delivered_at?->toDateString() ?? '';
         $this->gateways = $website->gateways ?? [];
@@ -330,6 +335,7 @@ class WebsitesSection extends Component
                 'url' => $this->url,
                 'responsible_user_id' => $this->responsible_user_id ?: null,
                 'client_id' => $this->site_client_id ?: null,
+                'kind' => $this->kind,
                 'status' => $this->status,
                 'gateways' => $this->gateways,
                 'socials' => $this->socialsPayload($website),
@@ -343,6 +349,7 @@ class WebsitesSection extends Component
                 'url' => $this->url,
                 'responsible_user_id' => $this->responsible_user_id ?: null,
                 'client_id' => $this->site_client_id ?: null,
+                'kind' => $this->kind,
                 'status' => $this->status,
                 'gateways' => $this->gateways,
                 'socials' => $this->socialsPayload(),
@@ -420,6 +427,7 @@ class WebsitesSection extends Component
         $this->responsible_user_id = null;
         $this->partner_model = '';
         $this->site_client_id = null;
+        $this->kind = 'ours';
         $this->billing_mode = '';
         $this->delivered_at = '';
         $this->gateways = [];
@@ -445,7 +453,8 @@ class WebsitesSection extends Component
             'websites' => $websites,
             'allProjects' => $allProjects,
             'users' => User::orderBy('name')->get(['id', 'name']),
-            'clients' => \App\Models\Client::orderBy('name')->get(['id', 'name']),
+            'clients' => $this->project->clients()->orderBy('name')->get(['clients.id', 'clients.name']),
+            'responsibleUsers' => User::whereDoesntHave('roles', fn ($q) => $q->where('name', 'client'))->orderBy('name')->get(['id', 'name']),
         ]);
     }
 }

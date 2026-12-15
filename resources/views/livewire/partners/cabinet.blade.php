@@ -89,6 +89,16 @@
                         <div class="min-w-0">
                             <p class="font-semibold text-slate-800 dark:text-slate-100 truncate">{{ $c->name }}</p>
                             <p class="text-xs text-slate-400">{{ $c->archived_at ? 'Archived' : ($c->status ?: '—') }}</p>
+                            @php
+                                $terms = $c->clients->map(function ($cl) use ($c) {
+                                    $m = \App\Services\Partners\PartnerModel::forLink($c, $cl);
+                                    $rate = \App\Services\Partners\PartnerModel::percentRate($c, $cl);
+                                    return $m === 'fixed' ? 'Fixed' : ($m === 'percent' ? ($rate !== null ? rtrim(rtrim(number_format($rate, 3), '0'), '.').'%' : 'Percent') : null);
+                                })->filter()->values();
+                            @endphp
+                            @if($terms->isNotEmpty())
+                                <div class="flex flex-wrap gap-1 mt-1">@foreach($terms as $t)<span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-300">{{ $t }}</span>@endforeach</div>
+                            @endif
                         </div>
                         <div class="text-right shrink-0">
                             <p class="font-outfit font-bold text-lg text-violet-600 dark:text-violet-400 tabular-nums">{{ $c->curator_monthly_fee ? $money($c->curator_monthly_fee, $c->curator_fee_currency ?: 'EUR') : '—' }}</p>

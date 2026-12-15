@@ -68,11 +68,41 @@
                             @error('integration_status') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
                         </div>
 
-                        <!-- Client Selection -->
-                        <div>
-                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Client</label>
-                            <x-client-select model="client_id" :clients="$clients" />
-                            @error('client_id') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
+                        <!-- Clients of the company -->
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Clients</label>
+                            <div class="space-y-2">
+                                @foreach($links as $i => $link)
+                                    <div class="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800/80" wire:key="link-{{ $link['client_id'] }}">
+                                        <span class="font-semibold text-sm text-slate-800 dark:text-slate-100 mr-auto">{{ $linkedClientNames[$link['client_id']] ?? '#'.$link['client_id'] }}</span>
+                                        @if($client_id === $link['client_id'])
+                                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300" title="Billed for the company and the director">Main client</span>
+                                        @else
+                                            <button type="button" wire:click="makeMain({{ $link['client_id'] }})" class="text-[11px] font-semibold text-slate-400 hover:text-sky-600">Make main</button>
+                                        @endif
+                                        @if(config('features.partners') && auth()->user()->can('manage_partners'))
+                                            <select wire:model.live="links.{{ $i }}.partner_model" class="px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-xs">
+                                                <option value="">Terms: client default</option>
+                                                <option value="fixed">Fixed</option>
+                                                <option value="percent">Percent</option>
+                                            </select>
+                                            @if(($links[$i]['partner_model'] ?? '') === 'percent')
+                                                <span class="flex items-center gap-1">
+                                                    <input type="number" step="0.001" min="0" max="100" wire:model="links.{{ $i }}.percent_rate" placeholder="0.4" class="w-20 px-2 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-xs">
+                                                    <span class="text-xs text-slate-400">% of turnover</span>
+                                                </span>
+                                                @error('links.'.$i.'.percent_rate') <span class="text-[11px] text-rose-500">{{ $message }}</span> @enderror
+                                            @endif
+                                        @endif
+                                        <button type="button" wire:click="removeLink({{ $link['client_id'] }})" class="text-slate-400 hover:text-rose-500" title="Remove client"><i class="fa-solid fa-xmark"></i></button>
+                                    </div>
+                                @endforeach
+                            </div>
+                            <div class="mt-2">
+                                <x-client-select model="newLinkClient" :clients="$clients" placeholder="Add a client..." />
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1.5">The same company can sit under several clients, each with its own partner terms. The main client pays for the company itself and the director.</p>
+                            @error('links.*.client_id') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
                         </div>
 
                         <!-- Manager ID -->
@@ -220,14 +250,6 @@
                                 <div>
                                     <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Fee starts</label>
                                     <input type="date" wire:model="curator_fee_start" class="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Partner Model</label>
-                                    <select wire:model="partner_model" class="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm">
-                                        <option value="">Inherit (client)</option>
-                                        <option value="fixed">Fixed</option>
-                                        <option value="percent">Percent</option>
-                                    </select>
                                 </div>
                                 <div>
                                     <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Billing</label>

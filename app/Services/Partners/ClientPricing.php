@@ -22,7 +22,7 @@ class ClientPricing
         $lines = [];
 
         $companyCounts = (! $forClient || $project->client_id === $forClient->id)
-            && (! $onlyFixed || PartnerModel::forCompany($project) === 'fixed');
+            && (! $onlyFixed || PartnerModel::forLink($project->loadMissing('clients', 'client'), $project->client) === 'fixed');
 
         if ($companyCounts) {
             if ($row = $prices['company'][$companyCountry] ?? null) {
@@ -36,8 +36,9 @@ class ClientPricing
 
         $sites = 0;
         if ($project->exists) {
-            $sites = $project->websites()->with(['client', 'project.client'])
+            $sites = $project->websites()->with(['client', 'project.client', 'project.clients'])
                 ->where('status', config('partners.live_status'))->get()
+                ->filter(fn ($w) => $w->isOurs())
                 ->filter(fn ($w) => ! $forClient || $w->effectiveClient()?->id === $forClient->id)
                 ->filter(fn ($w) => ! $onlyFixed || PartnerModel::forWebsite($w) === 'fixed')
                 ->count();

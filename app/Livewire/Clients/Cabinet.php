@@ -25,20 +25,20 @@ class Cabinet extends Component
         $client = auth()->user()->client;
         $pricing = app(ClientPricing::class);
 
-        // Own companies, plus companies that only have sites billed to this client (shown without the company name).
-        $companies = Project::query()
-            ->notArchived()
-            ->where(fn ($q) => $q->where('client_id', $client->id)->orWhereHas('websites', fn ($w) => $w->where('client_id', $client->id)))
-            ->with(['client', 'websites.client'])
+        // Every company linked to this client. Company and director fees only for the main client; sites by who pays.
+        $companies = $client->companies()->notArchived()
+            ->with(['client', 'clients', 'websites.client'])
             ->orderBy('name')->get()
             ->map(function (Project $p) use ($pricing, $client) {
-                $own = $p->client_id === $client->id;
-                $price = $pricing->forProject($p, onlyFixed: true, forClient: $client);
-                $sites = $p->websites->filter(fn ($w) => $w->effectiveClient()?->id === $client->id);
-
-                return ['project' => $p, 'own' => $own, 'price' => $price, 'sites' => $sites];
+                return [
+                    'project' => $p,
+                    'own' => true,
+                    'main' => $p->client_id === $client->id,
+                    'price' => $pricing->forProject($p, onlyFixed: true, forClient: $client),
+                    'sites' => $p->websites->filter(fn ($w) => $w->effectiveClient()?->id === $client->id),
+                ];
             })
-            ->filter(fn ($row) => $row['own'] ? PartnerModel::forCompany($row['project']) === 'fixed' || $row['price']['lines'] : $row['price']['lines'])
+            ->filter(fn ($row) => $row['price']['lines'] || PartnerModel::forLink($row['project'], $client) === 'fixed')
             ->values();
 
         $totals = [];
