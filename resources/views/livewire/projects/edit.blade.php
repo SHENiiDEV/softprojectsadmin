@@ -178,6 +178,39 @@
                         @if(config('features.partners') && auth()->user()->can('manage_partners'))
                             <div class="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-violet-50/60 dark:bg-violet-950/20 border border-violet-100 dark:border-violet-900/40">
                                 <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Company country</label>
+                                    <select wire:model.live="company_country" class="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm">
+                                        <option value="">Not set</option>
+                                        @foreach(array_keys(config('partners.client_prices.company')) as $cc)<option value="{{ $cc }}">{{ $cc }}</option>@endforeach
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Director country</label>
+                                    <select wire:model.live="director_country" class="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm">
+                                        <option value="">Not set</option>
+                                        @foreach(array_keys(config('partners.client_prices.director')) as $dc)<option value="{{ $dc }}">{{ $dc }}</option>@endforeach
+                                    </select>
+                                </div>
+                                @if($clientPrice && count($clientPrice['lines']))
+                                    @php $sym = ['EUR' => '€', 'GBP' => '£']; @endphp
+                                    <div class="sm:col-span-2 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm">
+                                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Client pays per month</p>
+                                        @foreach($clientPrice['lines'] as $line)
+                                            <div class="flex justify-between"><span>{{ $line['label'] }}</span><span class="tabular-nums">{{ $sym[$line['currency']] ?? $line['currency'] }}{{ number_format($line['amount'], 2) }}</span></div>
+                                        @endforeach
+                                        <div class="flex justify-between font-bold border-t border-slate-100 dark:border-slate-800 mt-2 pt-2">
+                                            <span>Total</span>
+                                            <span class="tabular-nums">
+                                                @php
+                                                    $parts = [];
+                                                    foreach ($clientPrice['totals'] as $cur => $sum) { $parts[] = ($sym[$cur] ?? $cur).number_format($sum, 2); }
+                                                @endphp
+                                                {{ implode(' + ', $parts) }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                @endif
+                                <div>
                                     <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Director Curator (user)</label>
                                     <select wire:model="curator_user_id" class="w-full px-4 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm">
                                         <option value="">Not linked</option>

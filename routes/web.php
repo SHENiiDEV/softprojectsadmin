@@ -64,7 +64,11 @@ Route::middleware(['auth'])->group(function () {
     Route::view('profile', 'profile')->name('profile');
 
     Route::get('/my-earnings', \App\Livewire\Partners\Cabinet::class)->middleware(['feature:partners', 'permission:view_own_earnings'])->name('partner.dashboard');
+    Route::get('/my-earnings/statement/{month}', [\App\Http\Controllers\PartnerStatementController::class, 'own'])->middleware(['feature:partners', 'permission:view_own_earnings'])->name('partner.statement');
+    Route::get('/partners/statement/{user}/{month}', [\App\Http\Controllers\PartnerStatementController::class, 'forUser'])->middleware(['feature:partners', 'permission:manage_partners'])->name('partners.statement');
     Route::get('/partners', \App\Livewire\Partners\Index::class)->middleware(['feature:partners', 'permission:manage_partners'])->name('partners.index');
+    Route::get('/partners/agents', \App\Livewire\Partners\Agents::class)->middleware(['feature:partners', 'permission:manage_partners'])->name('partners.agents');
+    Route::get('/partners/margin', \App\Livewire\Partners\Margin::class)->middleware(['feature:partners', 'permission:manage_partners'])->name('partners.margin');
     Route::get('/partners/mapping', \App\Livewire\Partners\Mapping::class)->middleware(['feature:partners', 'permission:manage_partners'])->name('partners.mapping');
 });
 

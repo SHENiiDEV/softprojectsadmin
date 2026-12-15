@@ -16,6 +16,8 @@ class Accrual extends Model
         'website_one_time' => 'Website (one-time)',
         'website_monthly' => 'Website (monthly)',
         'curator_monthly' => 'Director Curator (monthly)',
+        'agent_one_time' => 'Sales agent (one-time)',
+        'agent_monthly' => 'Sales agent (monthly)',
         'adjustment' => 'Adjustment',
     ];
 

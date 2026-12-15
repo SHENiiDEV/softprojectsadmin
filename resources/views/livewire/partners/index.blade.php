@@ -15,6 +15,8 @@
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">What we owe partners and colleagues under the Fixed model. Bookkeeping only: nothing is paid from the panel, "paid" is a manual marker.</p>
         </div>
         <div class="flex flex-wrap gap-2 items-center">
+            <a href="{{ route('partners.margin') }}" class="{{ $btn }} !bg-slate-700 hover:!bg-slate-800"><i class="fa-solid fa-scale-balanced mr-1"></i>Margin</a>
+            <a href="{{ route('partners.agents') }}" class="{{ $btn }} !bg-emerald-600 hover:!bg-emerald-700"><i class="fa-solid fa-user-tie mr-1"></i>Sales agents</a>
             <a href="{{ route('partners.mapping') }}" class="{{ $btn }} !bg-violet-600 hover:!bg-violet-700"><i class="fa-solid fa-link mr-1"></i>Curator mapping</a>
             <button type="button" wire:click="accrueNow" class="{{ $btn }}"><i class="fa-solid fa-rotate mr-1"></i>Recalculate month</button>
         </div>
@@ -41,7 +43,7 @@
                 <thead><tr class="text-left text-xs uppercase tracking-wider text-slate-400"><th class="py-2">Person</th><th class="py-2 text-right">Due</th><th class="py-2 text-right">Paid</th></tr></thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                     @foreach($perUser as $row)
-                        <tr><td class="py-2 font-semibold">{{ $row->user?->name ?? '#'.$row->user_id }}</td>
+                        <tr><td class="py-2 font-semibold">{{ $row->user?->name ?? '#'.$row->user_id }}@if($month !== '' && $row->user) <a href="{{ route('partners.statement', [$row->user_id, $month]) }}" class="ml-2 text-xs font-semibold text-sky-600 hover:underline"><i class="fa-solid fa-file-pdf mr-1"></i>PDF</a>@endif</td>
                             <td class="py-2 text-right text-amber-600">{{ $money($row->due, $row->currency) }}</td>
                             <td class="py-2 text-right text-emerald-600">{{ $money($row->paid, $row->currency) }}</td></tr>
                     @endforeach

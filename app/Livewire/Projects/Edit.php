@@ -28,6 +28,10 @@ class Edit extends Component
 
     public string $billing_mode = '';
 
+    public string $company_country = '';
+
+    public string $director_country = '';
+
     public ?int $curator_user_id = null;
 
     public string $curator_monthly_fee = '';
@@ -70,6 +74,8 @@ class Edit extends Component
         $this->ubo = $project->ubo ?? '';
         $this->partner_model = (string) $project->partner_model;
         $this->billing_mode = (string) $project->billing_mode;
+        $this->company_country = (string) $project->company_country;
+        $this->director_country = (string) $project->director_country;
         $this->curator_user_id = $project->curator_user_id;
         $this->curator_monthly_fee = $project->curator_monthly_fee !== null ? (string) $project->curator_monthly_fee : '';
         $this->curator_fee_start = $project->curator_fee_start?->toDateString() ?? '';
@@ -108,6 +114,8 @@ class Edit extends Component
             'ubo' => 'nullable|string|max:255',
             'partner_model' => 'nullable|in:fixed,percent',
             'billing_mode' => 'nullable|in:subscription,project_sale',
+            'company_country' => 'nullable|string|size:2',
+            'director_country' => 'nullable|string|size:2',
             'curator_user_id' => 'nullable|exists:users,id',
             'curator_monthly_fee' => 'nullable|numeric|min:0|max:1000000',
             'curator_fee_start' => 'nullable|date',
@@ -162,6 +170,8 @@ class Edit extends Component
         ] + (auth()->user()->can('manage_partners') ? [
             'partner_model' => $this->partner_model ?: null,
             'billing_mode' => $this->billing_mode ?: null,
+            'company_country' => $this->company_country ?: null,
+            'director_country' => $this->director_country ?: null,
             'curator_user_id' => $this->curator_user_id ?: null,
             'curator_monthly_fee' => $this->curator_monthly_fee !== '' ? $this->curator_monthly_fee : null,
             'curator_fee_start' => $this->curator_fee_start ?: null,
@@ -201,6 +211,9 @@ class Edit extends Component
             'managers' => $managers,
             'allUsers' => $allUsers,
             'clients' => $clients,
+            'clientPrice' => auth()->user()->can('manage_partners')
+                ? app(\App\Services\Partners\ClientPricing::class)->forProject($this->project, $this->company_country, $this->director_country)
+                : null,
             'curatorCandidates' => User::orderBy('name')->get(['id', 'name']),
         ]);
     }
