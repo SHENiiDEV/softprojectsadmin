@@ -13,7 +13,7 @@ class ClientRequest extends Model
 
     protected $fillable = [
         'client_id', 'user_id', 'type', 'country', 'director_country', 'company_name', 'project_id',
-        'notes', 'quoted_amount', 'quoted_currency', 'status', 'admin_note',
+        'task_id', 'notes', 'quoted_amount', 'quoted_currency', 'status', 'admin_note',
     ];
 
     protected $casts = ['quoted_amount' => 'decimal:2'];
@@ -26,6 +26,11 @@ class ClientRequest extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function task(): BelongsTo
+    {
+        return $this->belongsTo(Task::class);
     }
 
     public function project(): BelongsTo

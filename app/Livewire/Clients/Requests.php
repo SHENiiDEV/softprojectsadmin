@@ -4,6 +4,7 @@ namespace App\Livewire\Clients;
 
 use App\Models\ActivityLog;
 use App\Models\ClientRequest;
+use App\Models\Task;
 use Livewire\Component;
 
 /**
@@ -69,6 +70,24 @@ class Requests extends Component
             'quoted_currency' => $sameCurrency ? $currency : null,
         ]);
 
+        // The request lands in the Kanban "Client Requests" column so the team picks it up there.
+        $e = fn ($v) => e((string) $v);
+        $price = collect($lines)->map(fn ($l) => $e($l['label']).': '.$e($l['amount']).' '.$e($l['currency']).'/mo')->implode('<br>');
+        $task = Task::create([
+            'project_id' => $projectId,
+            'creator_id' => $user->id,
+            'title' => \Illuminate\Support\Str::limit("📥 [{$client->name}] ".ClientRequest::TYPES[$request->type]." ({$request->country})", 190),
+            'description' => '<p><strong>Client:</strong> '.$e($client->name).' ('.$e($user->email).')</p>'
+                .($request->company_name ? '<p><strong>Company name:</strong> '.$e($request->company_name).'</p>' : '')
+                .($request->director_country ? '<p><strong>Nominee director:</strong> '.$e($request->director_country).'</p>' : '')
+                .($price ? '<p><strong>Quoted:</strong><br>'.$price.'</p>' : '')
+                .($request->notes ? '<p>'.nl2br($e($request->notes)).'</p>' : ''),
+            'status' => 'email_inbox',
+            'type' => 'client_request',
+            'priority' => 'medium',
+        ]);
+        $request->update(['task_id' => $task->id]);
+
         ActivityLog::create([
             'user_id' => $user->id,
             'client_id' => $client->id,
@@ -77,7 +96,7 @@ class Requests extends Component
         ]);
 
         $this->reset(['country', 'director_country', 'company_name', 'project_id', 'notes']);
-        session()->flash('message', 'Request sent. Your manager will confirm the details.');
+        session()->flash('message', 'Request sent. Our team has received it and will confirm the details.');
     }
 
     public function render()
