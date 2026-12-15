@@ -115,44 +115,22 @@
 
             <!-- Project Filter -->
             <div class="lg:col-span-3">
-                <select wire:model.live="filterProject" class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800/80 rounded-xl text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all duration-150">
-                    <option value="">All Companies (Projects)</option>
-                    <option value="global">Global Tasks</option>
-                    @foreach($projects as $p)
-                        <option value="{{ $p->id }}">{{ $p->name }}</option>
-                    @endforeach
-                </select>
+                <x-select model="filterProject" :live="true" size="md" placeholder="All Companies (Projects)" :options="array_merge([['value' => '', 'label' => 'All Companies (Projects)'], ['value' => 'global', 'label' => 'Global Tasks']], $projects->map(fn ($p) => ['value' => (string) $p->id, 'label' => $p->name])->all())" />
             </div>
 
             <!-- Assignee Filter -->
             <div class="lg:col-span-3">
-                <select wire:model.live="filterAssignee" class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800/80 rounded-xl text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all duration-150">
-                    <option value="">All Assignees</option>
-                    @foreach($users as $u)
-                        <option value="{{ $u->id }}">{{ $u->name }}</option>
-                    @endforeach
-                </select>
+                <x-select model="filterAssignee" :live="true" size="md" placeholder="All Assignees" :options="array_merge([['value' => '', 'label' => 'All Assignees']], $users->map(fn ($u) => ['value' => (string) $u->id, 'label' => $u->name])->all())" />
             </div>
 
             <!-- Priority Filter -->
             <div class="lg:col-span-2">
-                <select wire:model.live="filterPriority" class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800/80 rounded-xl text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all duration-150">
-                    <option value="">All Priorities</option>
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="critical">Critical</option>
-                </select>
+                <x-select model="filterPriority" :live="true" size="md" placeholder="All Priorities" :options="[['value' => '', 'label' => 'All Priorities'], ['value' => 'low', 'label' => 'Low'], ['value' => 'medium', 'label' => 'Medium'], ['value' => 'high', 'label' => 'High'], ['value' => 'critical', 'label' => 'Critical']]" />
             </div>
 
             <!-- Type Filter -->
             <div class="lg:col-span-2">
-                <select wire:model.live="filterType" class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800/80 rounded-xl text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all duration-200">
-                    <option value="">All Types</option>
-                    @foreach(\App\Models\Task::TYPES as $typeKey => $typeLabel)
-                        <option value="{{ $typeKey }}">{{ $typeLabel }}</option>
-                    @endforeach
-                </select>
+                <x-select model="filterType" :live="true" size="md" placeholder="All Types" :options="array_merge([['value' => '', 'label' => 'All Types']], collect(\App\Models\Task::TYPES)->map(fn ($label, $key) => ['value' => $key, 'label' => $label])->values()->all())" />
             </div>
         </div>
     </div>
@@ -744,14 +722,9 @@
                                                    class="flex-1 px-3 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all">
                                             
                                             @php
-                                                $availableUsers = \App\Models\User::orderBy('name')->get();
+                                                $availableUsers = $users;
                                             @endphp
-                                            <select wire:model="newSubtaskAssignee" class="px-2.5 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all max-w-[130px]">
-                                                <option value="">Unassigned</option>
-                                                @foreach($availableUsers as $u)
-                                                    <option value="{{ $u->id }}">{{ $u->name }}</option>
-                                                @endforeach
-                                            </select>
+                                            <x-select model="newSubtaskAssignee" :live="false" size="sm" placeholder="Unassigned" :options="array_merge([['value' => '', 'label' => 'Unassigned']], $availableUsers->map(fn ($u) => ['value' => (string) $u->id, 'label' => $u->name])->all())" class="w-36" />
 
                                             <button type="button" 
                                                     wire:click="createSubtask" 
@@ -1151,36 +1124,21 @@
                                         <!-- Status -->
                                         <div>
                                             <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Status</label>
-                                            <select wire:model="taskStatus" class="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all duration-150">
-                                                <option value="email_inbox">📥 Client Requests</option>
-                                                <option value="todo">To Do</option>
-                                                <option value="in_progress">In Progress</option>
-                                                <option value="review">Review</option>
-                                                <option value="done">Done</option>
-                                            </select>
+                                            <x-select model="taskStatus" :live="false" size="sm" placeholder="Status" :options="[['value' => 'email_inbox', 'label' => '📥 Client Requests'], ['value' => 'todo', 'label' => 'To Do'], ['value' => 'in_progress', 'label' => 'In Progress'], ['value' => 'review', 'label' => 'Review'], ['value' => 'done', 'label' => 'Done']]" />
                                             @error('taskStatus') <span class="text-[10px] text-rose-500 mt-1 block">{{ $message }}</span> @enderror
                                         </div>
 
                                         <!-- Priority -->
                                         <div>
                                             <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Priority</label>
-                                            <select wire:model="taskPriority" class="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all duration-150">
-                                                <option value="low">🟢 Low</option>
-                                                <option value="medium">🔵 Medium</option>
-                                                <option value="high">🟠 High</option>
-                                                <option value="critical">🔴 Critical</option>
-                                            </select>
+                                            <x-select model="taskPriority" :live="false" size="sm" placeholder="Priority" :options="[['value' => 'low', 'label' => '🟢 Low'], ['value' => 'medium', 'label' => '🔵 Medium'], ['value' => 'high', 'label' => '🟠 High'], ['value' => 'critical', 'label' => '🔴 Critical']]" />
                                             @error('taskPriority') <span class="text-[10px] text-rose-500 mt-1 block">{{ $message }}</span> @enderror
                                         </div>
 
                                         <!-- Type -->
                                         <div>
                                             <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Type</label>
-                                            <select wire:model.live="taskType" class="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all duration-200">
-                                                @foreach(\App\Models\Task::TYPES as $typeKey => $typeLabel)
-                                                    <option value="{{ $typeKey }}">{{ $typeLabel }}</option>
-                                                @endforeach
-                                            </select>
+                                            <x-select model="taskType" :live="true" size="sm" placeholder="Type" :options="collect(\App\Models\Task::TYPES)->map(fn ($label, $key) => ['value' => $key, 'label' => $label])->values()->all()" />
                                             @error('taskType') <span class="text-[10px] text-rose-500 mt-1 block">{{ $message }}</span> @enderror
                                         </div>
 
@@ -1188,11 +1146,7 @@
                                             <!-- Onboarding status -->
                                             <div>
                                                 <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Onboarding Status</label>
-                                                <select wire:model="taskOnboardingStatus" class="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all duration-200">
-                                                    @foreach(\App\Models\Task::ONBOARDING_STATUSES as $onboardingStatusOption)
-                                                        <option value="{{ $onboardingStatusOption }}">{{ $onboardingStatusOption }}</option>
-                                                    @endforeach
-                                                </select>
+                                                <x-select model="taskOnboardingStatus" :live="false" size="sm" placeholder="Onboarding status" :options="collect(\App\Models\Task::ONBOARDING_STATUSES)->map(fn ($o) => ['value' => $o, 'label' => $o])->all()" />
                                                 @error('taskOnboardingStatus') <span class="text-[10px] text-rose-500 mt-1 block">{{ $message }}</span> @enderror
                                             </div>
 
