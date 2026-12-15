@@ -96,4 +96,10 @@ class User extends Authenticatable
 
         return $gradients[$this->id % count($gradients)];
     }
+
+    /** The client this login belongs to (role `client` only). */
+    public function client(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Client::class);
+    }
 }

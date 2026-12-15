@@ -80,6 +80,7 @@
                     <option value="curator">Curator</option>
                     <option value="worker">Worker</option>
                     <option value="partner">Partner</option>
+                    <option value="client">Client</option>
                 </select>
             </div>
         </div>
@@ -123,6 +124,7 @@
                                     @if($userItem->hasRole('admin')) bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-400
                                     @elseif($userItem->hasRole('manager')) bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-400
                                     @elseif($userItem->hasRole('curator')) bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400
+                                    @elseif($userItem->hasRole('client')) bg-cyan-50 text-cyan-700 dark:bg-cyan-950/30 dark:text-cyan-400
                                     @elseif($userItem->hasRole('partner')) bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-400
                                     @else bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 @endif">
                                     {{ $userItem->roles->first()?->name ?? 'None' }}
@@ -260,17 +262,26 @@
 
                     <div>
                         <label class="block text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1.5">Role</label>
-                        <select wire:model="role" 
+                        <select wire:model.live="role" 
                                 class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800/80 rounded-xl text-sm focus:ring-sky-500/20 focus:border-sky-500" 
                                 required>
                             <option value="worker">Worker</option>
                             <option value="curator">Curator</option>
                             <option value="manager">Manager</option>
                             <option value="partner">Partner (limited cabinet)</option>
+                            <option value="client">Client (billing cabinet)</option>
                             <option value="admin">Admin</option>
                         </select>
                         @error('role') <span class="text-xs text-rose-600 mt-1 block">{{ $message }}</span> @enderror
                     </div>
+
+                    @if($role === 'client')
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1.5">Client</label>
+                            <x-client-select model="client_id" :clients="$clients" placeholder="Select client" />
+                            @error('client_id') <span class="text-xs text-rose-600 mt-1 block">{{ $message }}</span> @enderror
+                        </div>
+                    @endif
 
                     <!-- Assignee Task Card Color -->
                     <div>
