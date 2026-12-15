@@ -26,6 +26,7 @@ return [
             'items' => [
                 ['key' => 'dashboard', 'label' => 'Dashboard', 'route' => 'dashboard', 'active' => 'dashboard', 'icon' => 'fa-gauge-high'],
                 ['key' => 'my-billing', 'label' => 'My billing', 'route' => 'client.dashboard', 'active' => 'client.*', 'icon' => 'fa-file-invoice-dollar', 'permission' => 'view_client_billing'],
+                ['key' => 'my-support', 'label' => 'Support', 'route' => 'client.portal', 'active' => 'client.portal', 'icon' => 'fa-headset', 'feature' => 'client_portal', 'role' => 'client'],
                 ['key' => 'my-earnings', 'label' => 'My earnings', 'route' => 'partner.dashboard', 'active' => 'partner.*', 'icon' => 'fa-coins', 'feature' => 'partners', 'permission' => 'view_own_earnings'],
                 ['key' => 'my-work', 'label' => 'My Work', 'route' => 'my.work', 'active' => 'my.work', 'icon' => 'fa-user-check', 'feature' => 'my_work', 'permission' => 'view_tasks'],
             ],

@@ -299,6 +299,13 @@
                         @error('color') <span class="text-xs text-rose-600 mt-1 block">{{ $message }}</span> @enderror
                     </div>
 
+                    @if($editingUserId && $role === 'client' && $viewerIsAdmin)
+                        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-rose-50/60 dark:bg-rose-950/20 border border-rose-200/60 dark:border-rose-900/30">
+                            <div class="text-xs text-slate-600 dark:text-slate-300"><span class="font-semibold">Authenticator</span><br>Lost phone? They will bind a new app at the next sign-in.</div>
+                            <button type="button" wire:click="resetTwoFactor({{ $editingUserId }})" wire:confirm="Reset the authenticator of this client?" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 dark:text-rose-300 bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/50 hover:bg-rose-50 transition"><i class="fa-solid fa-mobile-screen mr-1"></i>Reset 2FA</button>
+                        </div>
+                    @endif
+
                     @if($editingUserId)
                         <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-900/30">
                             <div class="text-xs text-slate-600 dark:text-slate-300"><span class="font-semibold">Password</span><br>Set a new password for this user.</div>

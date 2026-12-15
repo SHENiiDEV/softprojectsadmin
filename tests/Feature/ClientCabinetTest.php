@@ -23,10 +23,7 @@ class ClientCabinetTest extends TestCase
 
     private function clientUser(Client $client): User
     {
-        $user = User::factory()->create()->assignRole('client');
-        $user->forceFill(['client_id' => $client->id])->save();
-
-        return $user;
+        return $this->portalUser($client);
     }
 
     public function test_client_sees_only_own_companies_and_price(): void
@@ -47,7 +44,7 @@ class ClientCabinetTest extends TestCase
         $this->actingAs($user)->get(route('dashboard'))->assertRedirect(route('client.dashboard'));
         $this->actingAs($user)->get(route('projects.index'))->assertRedirect(route('client.dashboard'));
         $this->actingAs($user)->get(route('partner.dashboard'))->assertRedirect(route('client.dashboard'));
-        $this->actingAs($user)->get(route('client.dashboard'))->assertOk();
+        $this->actingAs($user)->withSession(['two_factor_user' => $user->id])->get(route('client.dashboard'))->assertOk();
     }
 
     public function test_login_without_a_client_is_forbidden(): void

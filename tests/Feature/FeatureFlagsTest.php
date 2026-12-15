@@ -262,7 +262,7 @@ class FeatureFlagsTest extends TestCase
         putenv('ENABLE_CLIENT_PORTAL_COMMENTS=true');
         putenv('ENABLE_TASK_ATTACHMENTS=true');
 
-        Livewire::test(ClientPortal::class, ['hash' => $client->hash])
+        Livewire::actingAs($this->portalUser($client))->test(ClientPortal::class)
             ->call('openTaskModal', $task->id)
             ->assertSee('Discussion')
             ->assertSee('Attachments');
@@ -275,7 +275,7 @@ class FeatureFlagsTest extends TestCase
         putenv('ENABLE_CLIENT_PORTAL_COMMENTS=false');
         putenv('ENABLE_TASK_ATTACHMENTS=false');
 
-        Livewire::test(ClientPortal::class, ['hash' => $client->hash])
+        Livewire::actingAs($this->portalUser($client))->test(ClientPortal::class)
             ->call('openTaskModal', $task->id)
             ->assertDontSee('Discussion')
             ->assertDontSee('Attachments');

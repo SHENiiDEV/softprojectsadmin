@@ -206,7 +206,7 @@ class TimeReportAndActivityTest extends TestCase
             'status' => 'Live',
         ]);
 
-        Livewire::test(ClientPortal::class, ['hash' => $client->hash])
+        Livewire::actingAs($this->portalUser($client))->test(ClientPortal::class)
             ->set('selectedCompanyId', $company->id)
             ->set('selectedWebsiteId', $website->id)
             ->set('requestType', 'Bug Report')

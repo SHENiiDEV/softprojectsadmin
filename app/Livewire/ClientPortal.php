@@ -23,8 +23,6 @@ class ClientPortal extends Component
     use WithFileUploads;
     use WithPagination;
 
-    public string $hash;
-
     public Client $client;
 
     // Navigation
@@ -99,10 +97,13 @@ class ClientPortal extends Component
         'attachments.*.max' => 'Each file must be no larger than 10MB.',
     ];
 
-    public function mount(string $hash): void
+    public function mount(): void
     {
-        $this->hash = $hash;
-        $this->client = Client::where('hash', $hash)->firstOrFail();
+        // The portal belongs to the client of the signed-in login: there is no public link any more.
+        $user = auth()->user();
+        abort_unless($user && $user->can('view_client_billing') && $user->client_id, 403);
+
+        $this->client = $user->client;
         $this->trafficTargetMonth = now()->format('F Y');
     }
 

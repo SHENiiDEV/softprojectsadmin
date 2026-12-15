@@ -63,6 +63,14 @@ Route::middleware(['auth'])->group(function () {
 
     Route::view('profile', 'profile')->name('profile');
 
+    // Client logins: security steps (new password, authenticator) and the portal. The public hash link is gone.
+    Route::get('/client/security', [\App\Http\Controllers\ClientSecurityController::class, 'show'])->name('client.security');
+    Route::post('/client/security/password', [\App\Http\Controllers\ClientSecurityController::class, 'password'])->middleware('throttle:6,1')->name('client.security.password');
+    Route::post('/client/security/two-factor', [\App\Http\Controllers\ClientSecurityController::class, 'enable'])->middleware('throttle:6,1')->name('client.security.two-factor');
+    Route::get('/client/verify', [\App\Http\Controllers\ClientSecurityController::class, 'challenge'])->name('client.two-factor');
+    Route::post('/client/verify', [\App\Http\Controllers\ClientSecurityController::class, 'verify'])->middleware('throttle:6,1')->name('client.two-factor.verify');
+    Route::post('/client/logout', [\App\Http\Controllers\ClientSecurityController::class, 'logout'])->name('client.logout');
+    Route::get('/portal', ClientPortal::class)->middleware(['feature:client_portal', 'permission:view_client_billing'])->name('client.portal');
     Route::get('/billing', \App\Livewire\Clients\Cabinet::class)->middleware('permission:view_client_billing')->name('client.dashboard');
     Route::get('/my-earnings', \App\Livewire\Partners\Cabinet::class)->middleware(['feature:partners', 'permission:view_own_earnings'])->name('partner.dashboard');
     Route::get('/my-earnings/statement/{month}', [\App\Http\Controllers\PartnerStatementController::class, 'own'])->middleware(['feature:partners', 'permission:view_own_earnings'])->name('partner.statement');
@@ -73,7 +81,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/partners/mapping', \App\Livewire\Partners\Mapping::class)->middleware(['feature:partners', 'permission:manage_partners'])->name('partners.mapping');
 });
 
-Route::get('/portal/{hash}', ClientPortal::class)->middleware(['feature:client_portal', 'throttle:60,1'])->name('client.portal');
+
 
 Route::post('/telegram/webhook', TelegramWebhookController::class)
     ->name('telegram.webhook');

@@ -245,7 +245,6 @@ class WiringIntegrityTest extends TestCase
             route('tasks.kanban', ['task_id' => $task->id]),
             route('tasks.kanban', ['new' => 'kyb', 'project_id' => $project->id]),
             route('onboarding.index', ['open' => 'ONB-'.str_pad((string) $project->id, 3, '0', STR_PAD_LEFT)]),
-            route('client.portal', $client->hash),
         ];
 
         $failed = [];

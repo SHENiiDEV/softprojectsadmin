@@ -15,6 +15,9 @@
     <div>
         <h1 class="font-outfit font-extrabold text-2xl md:text-3xl text-slate-800 dark:text-white tracking-tight">My billing</h1>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">{{ $client->name }} · monthly fees under the SoftProjects price list.</p>
+        @if(config('features.client_portal'))
+            <a href="{{ route('client.portal') }}" class="inline-flex items-center mt-3 px-4 py-2 rounded-xl text-sm font-semibold bg-sky-600 hover:bg-sky-700 text-white"><i class="fa-solid fa-headset mr-2"></i>Support requests</a>
+        @endif
     </div>
 
     <div class="{{ $card }} p-6 relative overflow-hidden">

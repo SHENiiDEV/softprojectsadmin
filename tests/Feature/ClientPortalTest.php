@@ -63,15 +63,16 @@ class ClientPortalTest extends TestCase
         $this->assertEquals(32, strlen($client->hash));
     }
 
-    public function test_client_portal_loads_by_hash(): void
+    public function test_public_hash_link_is_gone_and_portal_needs_a_client_login(): void
     {
-        $client = Client::create([
-            'name' => 'Chilly Client',
-            'hash' => 'chillyhash1234567890123456789012',
-        ]);
+        $client = Client::create(['name' => 'Chilly Client', 'hash' => 'chillyhash1234567890123456789012']);
 
-        $response = $this->get(route('client.portal', $client->hash));
-        $response->assertOk()
+        $this->get('/portal/'.$client->hash)->assertNotFound();
+        $this->get(route('client.portal'))->assertRedirect(route('login'));
+
+        $user = $this->portalUser($client);
+        $this->actingAs($user)->withSession(['two_factor_user' => $user->id])->get(route('client.portal'))
+            ->assertOk()
             ->assertSee('Chilly Client')
             ->assertSee('Create Support Request');
     }
@@ -100,7 +101,7 @@ class ClientPortalTest extends TestCase
         $file1 = UploadedFile::fake()->image('screenshot.png');
         $file2 = UploadedFile::fake()->create('spec.pdf', 100);
 
-        Livewire::test(ClientPortal::class, ['hash' => $client->hash])
+        Livewire::actingAs($this->portalUser($client))->test(ClientPortal::class)
             ->set('selectedCompanyId', $company->id)
             ->set('selectedWebsiteId', $website->id)
             ->set('requestType', 'Bug Report')
@@ -150,7 +151,7 @@ class ClientPortalTest extends TestCase
             'status' => 'Live',
         ]);
 
-        Livewire::test(ClientPortal::class, ['hash' => $client->hash])
+        Livewire::actingAs($this->portalUser($client))->test(ClientPortal::class)
             ->set('selectedCompanyId', $company->id)
             ->set('selectedWebsiteId', $website->id)
             ->set('requestType', 'General Question')
@@ -193,7 +194,7 @@ class ClientPortalTest extends TestCase
             'status' => 'Live',
         ]);
 
-        $component = Livewire::test(ClientPortal::class, ['hash' => $client->hash]);
+        $component = Livewire::actingAs($this->portalUser($client))->test(ClientPortal::class);
         $rows = $component->instance()->getPrefilledTrafficData('October 2026');
 
         $this->assertCount(2, $rows);
@@ -242,7 +243,7 @@ class ClientPortalTest extends TestCase
             ],
         ];
 
-        Livewire::test(ClientPortal::class, ['hash' => $client->hash])
+        Livewire::actingAs($this->portalUser($client))->test(ClientPortal::class)
             ->set('trafficTargetMonth', 'October 2026')
             ->call('saveTrafficLaunch', $rows, 'October 2026')
             ->assertDispatched('notify');
@@ -334,7 +335,7 @@ class ClientPortalTest extends TestCase
             ['', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
         ];
 
-        Livewire::test(ClientPortal::class, ['hash' => $client->hash])
+        Livewire::actingAs($this->portalUser($client))->test(ClientPortal::class)
             ->call('saveTrafficLaunch', $rows)
             ->assertHasNoErrors();
     }
@@ -383,7 +384,7 @@ class ClientPortalTest extends TestCase
             ],
         ];
 
-        $component = Livewire::test(ClientPortal::class, ['hash' => $client->hash])
+        $component = Livewire::actingAs($this->portalUser($client))->test(ClientPortal::class)
             ->set('trafficTargetMonth', 'October 2026')
             ->call('saveTrafficLaunch', $rows, 'October 2026')
             ->assertDispatched('notify');
@@ -418,7 +419,7 @@ class ClientPortalTest extends TestCase
 
         // Verify copying from previous month preserves multiline GEO
         $nextMonth = 'November 2026';
-        Livewire::test(ClientPortal::class, ['hash' => $client->hash])
+        Livewire::actingAs($this->portalUser($client))->test(ClientPortal::class)
             ->set('trafficTargetMonth', $nextMonth)
             ->call('copyPreviousMonthTraffic')
             ->assertDispatched('traffic-data-loaded', function ($event, $params) use ($multilineGeo) {
@@ -458,7 +459,7 @@ class ClientPortalTest extends TestCase
             'status' => 'Active',
         ]);
 
-        Livewire::test(ClientPortal::class, ['hash' => $client->hash])
+        Livewire::actingAs($this->portalUser($client))->test(ClientPortal::class)
             ->set('trafficTargetMonth', 'December 2026')
             ->assertDispatched('traffic-data-loaded', function ($event, $params) {
                 $rows = $params['data'] ?? [];
@@ -534,7 +535,7 @@ class ClientPortalTest extends TestCase
         ];
 
         // 1. Initial save creates 1 consolidated task
-        Livewire::test(ClientPortal::class, ['hash' => $client->hash])
+        Livewire::actingAs($this->portalUser($client))->test(ClientPortal::class)
             ->set('trafficTargetMonth', 'January 2027')
             ->call('saveTrafficLaunch', $rows, 'January 2027')
             ->assertDispatched('notify');
@@ -554,7 +555,7 @@ class ClientPortalTest extends TestCase
 
         // 2. Second save with updated GEO updates the existing task, no duplicate task created
         $rows[0][3] = "US: 80%\nUK: 20%";
-        Livewire::test(ClientPortal::class, ['hash' => $client->hash])
+        Livewire::actingAs($this->portalUser($client))->test(ClientPortal::class)
             ->set('trafficTargetMonth', 'January 2027')
             ->call('saveTrafficLaunch', $rows, 'January 2027')
             ->assertDispatched('notify');
@@ -607,7 +608,7 @@ class ClientPortalTest extends TestCase
             ],
         ];
 
-        Livewire::test(ClientPortal::class, ['hash' => $client->hash])
+        Livewire::actingAs($this->portalUser($client))->test(ClientPortal::class)
             ->set('trafficTargetMonth', 'October 2026')
             ->call('saveTrafficLaunch', $rows, 'October 2026')
             ->assertDispatched('notify');
@@ -649,7 +650,7 @@ class ClientPortalTest extends TestCase
             'status' => 'Live',
         ]);
 
-        Livewire::test(ClientPortal::class, ['hash' => $client->hash])
+        Livewire::actingAs($this->portalUser($client))->test(ClientPortal::class)
             ->set('trafficTargetMonth', 'October 2026')
             ->call('exportTrafficXlsx')
             ->assertFileDownloaded('Traffic_Launch_october_2026.xlsx');

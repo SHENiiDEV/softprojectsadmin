@@ -33,6 +33,12 @@ class Client extends Model
         return $this->belongsToMany(Project::class, 'client_project')->withPivot(['partner_model', 'percent_rate'])->withTimestamps();
     }
 
+    /** Logins of this client (role `client`) for the portal. */
+    public function portalUsers(): HasMany
+    {
+        return $this->hasMany(User::class);
+    }
+
     /**
      * Get the traffic launches for the client.
      */
