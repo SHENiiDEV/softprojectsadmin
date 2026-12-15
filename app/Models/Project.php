@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
-#[Fillable(['name', 'status', 'integration_status', 'ubo', 'mcc', 'phones', 'emails', 'notes', 'archived_at', 'manager_id', 'client_id', 'settlement_bank_1', 'settlement_bank_2', 'partner_model', 'billing_mode', 'curator_user_id', 'curator_monthly_fee', 'curator_fee_currency', 'curator_fee_start'])]
+#[Fillable(['name', 'status', 'integration_status', 'ubo', 'mcc', 'phones', 'emails', 'notes', 'archived_at', 'manager_id', 'client_id', 'settlement_bank_1', 'settlement_bank_2', 'partner_model', 'billing_mode', 'curator_user_id', 'curator_monthly_fee', 'curator_fee_currency', 'curator_fee_start', 'company_country', 'director_country'])]
 class Project extends Model implements HasMedia
 {
     /** @use HasFactory<ProjectFactory> */
