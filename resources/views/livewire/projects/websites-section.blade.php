@@ -55,6 +55,13 @@
                     @error('url') <span class="text-[10px] text-rose-500 mt-1 block">{{ $message }}</span> @enderror
                 </div>
 
+                <!-- Billed to another client -->
+                <div class="md:col-span-2">
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Client of this website <span class="normal-case font-normal">(leave empty if it is the company's client)</span></label>
+                    <x-client-select model="site_client_id" :clients="$clients" placeholder="Same as the company" />
+                    @error('site_client_id') <span class="text-[10px] text-rose-500 mt-1 block">{{ $message }}</span> @enderror
+                </div>
+
                 <!-- Responsible -->
                 <div>
                     <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Responsible</label>
@@ -308,6 +315,9 @@
                                 <div class="text-[11px] mt-0.5 {{ $web->responsible ? 'text-slate-500 dark:text-slate-400' : 'text-slate-300 dark:text-slate-600' }}">
                                     <i class="fa-solid fa-user-tie mr-1"></i>{{ $web->responsible?->name ?? 'No responsible' }}
                                 </div>
+                                @if($web->client)
+                                    <div class="text-[11px] mt-0.5 text-violet-600 dark:text-violet-400"><i class="fa-solid fa-user-group mr-1"></i>Client: {{ $web->client->name }}</div>
+                                @endif
                                 @if(!empty($web->gateways))
                                     <div class="flex flex-wrap gap-1 mt-1 max-w-[320px]">
                                         @foreach($web->gateways as $gw)

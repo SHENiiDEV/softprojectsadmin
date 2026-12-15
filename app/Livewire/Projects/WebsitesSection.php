@@ -69,6 +69,9 @@ class WebsitesSection extends Component
     /** Partner terms: only admins (manage_partners) can see or change them. */
     public string $partner_model = '';
 
+    /** Billed to another client than the company's (empty = the company's client). */
+    public ?int $site_client_id = null;
+
     public string $billing_mode = '';
 
     public string $delivered_at = '';
@@ -167,6 +170,7 @@ class WebsitesSection extends Component
             'url' => 'required|url',
             'responsible_user_id' => 'nullable|exists:users,id',
             'partner_model' => 'nullable|in:fixed,percent',
+            'site_client_id' => 'nullable|exists:clients,id',
             'billing_mode' => 'nullable|in:subscription,project_sale',
             'delivered_at' => 'nullable|date',
             'status' => 'required|in:Live,Test,No integration',
@@ -283,6 +287,7 @@ class WebsitesSection extends Component
         $this->status = $website->status ?? 'No integration';
         $this->responsible_user_id = $website->responsible_user_id;
         $this->partner_model = (string) $website->partner_model;
+        $this->site_client_id = $website->client_id;
         $this->billing_mode = (string) $website->billing_mode;
         $this->delivered_at = $website->delivered_at?->toDateString() ?? '';
         $this->gateways = $website->gateways ?? [];
@@ -324,6 +329,7 @@ class WebsitesSection extends Component
                 'name' => $this->name,
                 'url' => $this->url,
                 'responsible_user_id' => $this->responsible_user_id ?: null,
+                'client_id' => $this->site_client_id ?: null,
                 'status' => $this->status,
                 'gateways' => $this->gateways,
                 'socials' => $this->socialsPayload($website),
@@ -336,6 +342,7 @@ class WebsitesSection extends Component
                 'name' => $this->name,
                 'url' => $this->url,
                 'responsible_user_id' => $this->responsible_user_id ?: null,
+                'client_id' => $this->site_client_id ?: null,
                 'status' => $this->status,
                 'gateways' => $this->gateways,
                 'socials' => $this->socialsPayload(),
@@ -412,6 +419,7 @@ class WebsitesSection extends Component
         $this->status = 'No integration';
         $this->responsible_user_id = null;
         $this->partner_model = '';
+        $this->site_client_id = null;
         $this->billing_mode = '';
         $this->delivered_at = '';
         $this->gateways = [];
@@ -426,7 +434,7 @@ class WebsitesSection extends Component
 
     public function render()
     {
-        $websites = $this->project->websites()->with('responsible:id,name')->orderBy('id', 'desc')->get();
+        $websites = $this->project->websites()->with(['responsible:id,name', 'client:id,name'])->orderBy('id', 'desc')->get();
 
         $allProjects = Project::where('id', '!=', $this->project->id)
             ->notArchived()
@@ -437,6 +445,7 @@ class WebsitesSection extends Component
             'websites' => $websites,
             'allProjects' => $allProjects,
             'users' => User::orderBy('name')->get(['id', 'name']),
+            'clients' => \App\Models\Client::orderBy('name')->get(['id', 'name']),
         ]);
     }
 }

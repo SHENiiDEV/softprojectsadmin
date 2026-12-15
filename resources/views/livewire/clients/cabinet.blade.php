@@ -29,8 +29,8 @@
         <section class="{{ $card }} overflow-hidden" wire:key="co-{{ $p->id }}">
             <div class="flex items-center justify-between gap-3 px-5 py-4 bg-slate-50/70 dark:bg-slate-950/30 border-b border-slate-100 dark:border-slate-800">
                 <div class="min-w-0">
-                    <p class="font-outfit font-bold text-lg text-slate-800 dark:text-white truncate">{{ $p->name }}</p>
-                    <p class="text-xs text-slate-400">{{ $p->status ?: '—' }}</p>
+                    <p class="font-outfit font-bold text-lg text-slate-800 dark:text-white truncate">{{ $row['own'] ? $p->name : 'Websites under other companies' }}</p>
+                    @if($row['own'])<p class="text-xs text-slate-400">{{ $p->status ?: '—' }}</p>@endif
                 </div>
                 <p class="font-outfit font-bold text-xl text-sky-600 dark:text-sky-400 tabular-nums shrink-0">{{ $fmt($row['price']['totals']) }}<span class="text-xs text-slate-400 font-medium"> / mo</span></p>
             </div>
@@ -49,7 +49,7 @@
                 </div>
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Websites</p>
-                    @forelse($p->websites as $site)
+                    @forelse($row['sites'] as $site)
                         <div class="flex items-center justify-between gap-2 text-sm py-1.5 border-b border-slate-100 dark:border-slate-800 last:border-0">
                             <span class="truncate">{{ $site->name ?: $site->url }}</span>
                             <span class="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $siteTone($site->status) }}">{{ $site->status ?: '—' }}</span>

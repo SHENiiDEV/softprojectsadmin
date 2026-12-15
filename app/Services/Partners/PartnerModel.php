@@ -27,12 +27,23 @@ class PartnerModel
         return array_key_exists((string) $value, self::MODELS) ? $value : null;
     }
 
+    /**
+     * Site model: the site's own setting wins. A site under another client than its company uses that client's model
+     * (the company's setting does not apply to it); otherwise site -> company -> client.
+     */
     public static function forWebsite(Website $website): ?string
     {
+        if ($own = self::clean($website->partner_model)) {
+            return $own;
+        }
+
+        if ($website->client_id) {
+            return self::clean($website->client?->partner_model);
+        }
+
         $project = $website->project;
 
-        return self::clean($website->partner_model)
-            ?? self::clean($project?->partner_model)
+        return self::clean($project?->partner_model)
             ?? self::clean($project?->client?->partner_model);
     }
 

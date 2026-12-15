@@ -23,7 +23,7 @@ class AccrualCalculator
         $created = ['website_one_time' => 0, 'website_monthly' => 0, 'curator_monthly' => 0];
 
         Website::query()
-            ->with('project.client')
+            ->with(['project.client', 'client'])
             ->whereNotNull('responsible_user_id')
             ->whereNotNull('delivered_at')
             ->whereHas('project', fn ($q) => $q->whereNull('archived_at'))

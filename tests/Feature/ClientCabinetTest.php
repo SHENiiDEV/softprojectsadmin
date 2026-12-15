@@ -56,4 +56,35 @@ class ClientCabinetTest extends TestCase
 
         Livewire::actingAs($user)->test(Cabinet::class)->assertForbidden();
     }
+
+    public function test_site_under_another_client_is_billed_to_that_client_only(): void
+    {
+        $sterling = Client::create(['name' => 'SterlingPay', 'partner_model' => 'fixed']);
+        $ezzy = Client::create(['name' => 'Ezzygate', 'partner_model' => 'fixed']);
+        $company = Project::factory()->create(['name' => 'WEBYSOFT', 'client_id' => $sterling->id, 'company_country' => 'LT', 'director_country' => 'LV']);
+        $company->websites()->create(['name' => 'crowdplay', 'url' => 'https://crowdplay.test', 'status' => 'Live']);
+        $company->websites()->create(['name' => 'ezzy-shop', 'url' => 'https://ezzy.test', 'status' => 'Live', 'client_id' => $ezzy->id]);
+
+        // SterlingPay: company 300 + director 500 + its own site 300
+        Livewire::actingAs($this->clientUser($sterling))->test(Cabinet::class)
+            ->assertSee('WEBYSOFT')->assertSee('€1,100.00')->assertSee('crowdplay')->assertDontSee('ezzy-shop');
+
+        // Ezzygate: only its own site, no company name and no company fees
+        Livewire::actingAs($this->clientUser($ezzy))->test(Cabinet::class)
+            ->assertSee('ezzy-shop')->assertSee('€300.00')->assertDontSee('WEBYSOFT')->assertDontSee('crowdplay');
+    }
+
+    public function test_site_client_decides_the_partner_model_of_the_site(): void
+    {
+        $fixedClient = Client::create(['name' => 'A', 'partner_model' => 'fixed']);
+        $plainClient = Client::create(['name' => 'B']);
+        $company = Project::factory()->create(['client_id' => $fixedClient->id]);
+        $own = $company->websites()->create(['name' => 'own', 'url' => 'https://own.test', 'status' => 'Live']);
+        $other = $company->websites()->create(['name' => 'other', 'url' => 'https://other.test', 'status' => 'Live', 'client_id' => $plainClient->id]);
+        $forced = $company->websites()->create(['name' => 'forced', 'url' => 'https://f.test', 'status' => 'Live', 'client_id' => $plainClient->id, 'partner_model' => 'fixed']);
+
+        $this->assertSame('fixed', \App\Services\Partners\PartnerModel::forWebsite($own->load('project.client', 'client')));
+        $this->assertNull(\App\Services\Partners\PartnerModel::forWebsite($other->load('project.client', 'client')));
+        $this->assertSame('fixed', \App\Services\Partners\PartnerModel::forWebsite($forced->load('project.client', 'client')));
+    }
 }
