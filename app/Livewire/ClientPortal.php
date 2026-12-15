@@ -283,7 +283,7 @@ class ClientPortal extends Component
      */
     public function getStats(): array
     {
-        $projectIds = $this->client->companies()->pluck('id');
+        $projectIds = $this->client->companies()->pluck('projects.id');
         $base = Task::whereIn('project_id', $projectIds);
 
         return [
@@ -953,7 +953,7 @@ class ClientPortal extends Component
     {
         $task = Task::findOrFail($taskId);
 
-        $projectIds = $this->client->companies()->pluck('id')->toArray();
+        $projectIds = $this->client->companies()->pluck('projects.id')->toArray();
         if (in_array($task->project_id, $projectIds)) {
             $this->viewTaskId = $task->id;
             $this->showTaskModal = true;
@@ -1059,7 +1059,7 @@ class ClientPortal extends Component
             $websites = Website::where('project_id', $this->selectedCompanyId)->orderBy('name')->get();
         }
 
-        $projectIds = $this->client->companies()->pluck('id');
+        $projectIds = $this->client->companies()->pluck('projects.id');
 
         // Stats for dashboard
         $stats = $this->getStats();
