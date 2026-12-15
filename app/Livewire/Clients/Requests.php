@@ -71,22 +71,26 @@ class Requests extends Component
         ]);
 
         // The request lands in the Kanban "Client Requests" column so the team picks it up there.
-        $e = fn ($v) => e((string) $v);
-        $price = collect($lines)->map(fn ($l) => $e($l['label']).': '.$e($l['amount']).' '.$e($l['currency']).'/mo')->implode('<br>');
-        $task = Task::create([
-            'project_id' => $projectId,
-            'creator_id' => $user->id,
-            'title' => \Illuminate\Support\Str::limit("📥 [{$client->name}] ".ClientRequest::TYPES[$request->type]." ({$request->country})", 190),
-            'description' => '<p><strong>Client:</strong> '.$e($client->name).' ('.$e($user->email).')</p>'
-                .($request->company_name ? '<p><strong>Company name:</strong> '.$e($request->company_name).'</p>' : '')
-                .($request->director_country ? '<p><strong>Nominee director:</strong> '.$e($request->director_country).'</p>' : '')
-                .($price ? '<p><strong>Quoted:</strong><br>'.$price.'</p>' : '')
-                .($request->notes ? '<p>'.nl2br($e($request->notes)).'</p>' : ''),
-            'status' => 'email_inbox',
-            'type' => 'client_request',
-            'priority' => 'medium',
-        ]);
-        $request->update(['task_id' => $task->id]);
+        try {
+            $esc = fn ($v) => e((string) $v);
+            $price = collect($lines)->map(fn ($l) => $esc($l['label']).': '.$esc($l['amount']).' '.$esc($l['currency']).'/mo')->implode('<br>');
+            $task = Task::create([
+                'project_id' => $projectId,
+                'creator_id' => $user->id,
+                'title' => \Illuminate\Support\Str::limit("📥 [{$client->name}] ".ClientRequest::TYPES[$request->type]." ({$request->country})", 190),
+                'description' => '<p><strong>Client:</strong> '.$esc($client->name).' ('.$esc($user->email).')</p>'
+                    .($request->company_name ? '<p><strong>Company name:</strong> '.$esc($request->company_name).'</p>' : '')
+                    .($request->director_country ? '<p><strong>Nominee director:</strong> '.$esc($request->director_country).'</p>' : '')
+                    .($price ? '<p><strong>Quoted:</strong><br>'.$price.'</p>' : '')
+                    .($request->notes ? '<p>'.nl2br($esc($request->notes)).'</p>' : ''),
+                'status' => 'email_inbox',
+                'type' => 'client_request',
+                'priority' => 'medium',
+            ]);
+            $request->update(['task_id' => $task->id]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         ActivityLog::create([
             'user_id' => $user->id,
