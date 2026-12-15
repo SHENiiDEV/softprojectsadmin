@@ -14,6 +14,9 @@
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Order a new company or a nominee director (UBO). You see the monthly price before you send.</p>
     </div>
 
+    @if(session('error'))
+        <div class="p-3 rounded-xl bg-rose-50 text-rose-700 text-sm font-semibold">{{ session('error') }}</div>
+    @endif
     @if(session('message'))
         <div class="p-3 rounded-xl bg-emerald-50 text-emerald-700 text-sm font-semibold">{{ session('message') }}</div>
     @endif
@@ -88,7 +91,15 @@
                 </div>
             @endif
 
-            <button type="submit" class="px-6 py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold">Send request</button>
+            @if($errors->any())
+                <div class="p-3 rounded-xl bg-rose-50 text-rose-700 text-sm">
+                    @foreach($errors->all() as $message)<div>{{ $message }}</div>@endforeach
+                </div>
+            @endif
+            <button type="submit" wire:loading.attr="disabled" wire:target="submit" class="px-6 py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold disabled:opacity-60">
+                <span wire:loading.remove wire:target="submit">Send request</span>
+                <span wire:loading wire:target="submit">Sending…</span>
+            </button>
         </form>
 
         <div class="space-y-6">

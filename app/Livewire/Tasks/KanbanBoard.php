@@ -133,7 +133,7 @@ class KanbanBoard extends Component
             'taskDescription' => 'nullable|string',
             'taskProject' => 'nullable|exists:projects,id',
             'taskAssignees' => 'nullable|array|max:2',
-            'taskAssignees.*' => 'exists:users,id',
+            'taskAssignees.*' => ['integer', Rule::in($this->assignableUsers()->pluck('users.id')->all())],
             'taskPriority' => 'required|in:low,medium,high,critical',
             'taskType' => ['required', Rule::in(array_keys(Task::TYPES))],
             'taskOnboardingStatus' => ['nullable', Rule::in(Task::ONBOARDING_STATUSES)],
@@ -283,6 +283,12 @@ class KanbanBoard extends Component
         }
     }
 
+    /** Only our own team can hold a task: client and partner logins never appear in the picker. */
+    private function assignableUsers()
+    {
+        return User::role(['admin', 'manager', 'curator', 'worker'])->orderBy('users.name');
+    }
+
     public function render()
     {
         $user = auth()->user();
@@ -414,7 +420,7 @@ class KanbanBoard extends Component
             'archivedCount' => $archivedCount,
             'createdCount' => $createdCount,
             'projects' => Project::select('id', 'name', 'client_id')->with('client:id,name')->orderBy('name')->get(),
-            'users' => User::select('id', 'name')->orderBy('name')->get(),
+            'users' => $this->assignableUsers()->get(['users.id', 'users.name', 'users.color']),
             'clients' => Client::select('id', 'name')->orderBy('name')->get(),
         ]);
     }
