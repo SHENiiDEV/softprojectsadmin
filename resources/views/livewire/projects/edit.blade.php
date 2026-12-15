@@ -126,8 +126,8 @@
                                     </div>
                                 @endforeach
                             </div>
-                            <div class="mt-2">
-                                <x-client-select model="newLinkClient" :clients="$clients" placeholder="Add a client..." />
+                            <div class="mt-2" wire:key="link-picker-{{ collect($links)->pluck('client_id')->implode('-') }}">
+                                <x-client-select model="newLinkClient" :live="true" :exclude="collect($links)->pluck('client_id')->all()" :clients="$clients" placeholder="Add a client..." />
                             </div>
                             <p class="text-[11px] text-slate-400 mt-1.5">The same company can sit under several clients, each with its own partner terms. The main client pays for the company itself and the director.</p>
                             @error('links.*.client_id') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
