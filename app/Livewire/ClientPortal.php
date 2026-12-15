@@ -276,6 +276,35 @@ class ClientPortal extends Component
         $this->sortDirection = $this->sortDirection === 'desc' ? 'asc' : 'desc';
     }
 
+    /** @return list<int> */
+    protected function companyIds(): array
+    {
+        return $this->client->companies()->pluck('projects.id')->all();
+    }
+
+    /** Tickets the client raised (or that came from its mailbox): never our internal admin tasks. */
+    protected function ticketQuery()
+    {
+        return Task::whereIn('project_id', $this->companyIds())
+            ->whereNull('parent_id')
+            ->where('type', 'client_request');
+    }
+
+    /** Onboarding / KYB tasks of the client's companies: shown as read-only status cards. */
+    protected function statusQuery()
+    {
+        return Task::whereIn('project_id', $this->companyIds())
+            ->whereNull('parent_id')
+            ->onboarding();
+    }
+
+    /** A task the client may open: its own ticket, or a status card. */
+    protected function accessibleTask(int $taskId): ?Task
+    {
+        return $this->ticketQuery()->whereKey($taskId)->first()
+            ?? $this->statusQuery()->whereKey($taskId)->first();
+    }
+
     /**
      * Get ticket stats for the dashboard.
      *
@@ -283,8 +312,7 @@ class ClientPortal extends Component
      */
     public function getStats(): array
     {
-        $projectIds = $this->client->companies()->pluck('projects.id');
-        $base = Task::whereIn('project_id', $projectIds);
+        $base = $this->ticketQuery();
 
         return [
             'total' => (clone $base)->count(),
@@ -951,10 +979,9 @@ class ClientPortal extends Component
 
     public function openTaskModal(int $taskId): void
     {
-        $task = Task::findOrFail($taskId);
+        $task = $this->accessibleTask($taskId);
 
-        $projectIds = $this->client->companies()->pluck('projects.id')->toArray();
-        if (in_array($task->project_id, $projectIds)) {
+        if ($task) {
             $this->viewTaskId = $task->id;
             $this->showTaskModal = true;
         }
@@ -976,7 +1003,8 @@ class ClientPortal extends Component
             return;
         }
 
-        $task = Task::findOrFail($this->viewTaskId);
+        $task = $this->ticketQuery()->whereKey($this->viewTaskId)->first();
+        abort_unless($task, 403);
 
         $comment = Comment::create([
             'task_id' => $task->id,
@@ -1011,8 +1039,9 @@ class ClientPortal extends Component
             return;
         }
 
-        $task = Task::findOrFail($this->viewTaskId);
-        $parent = Comment::findOrFail($parentId);
+        $task = $this->ticketQuery()->whereKey($this->viewTaskId)->first();
+        abort_unless($task, 403);
+        $parent = Comment::where('task_id', $task->id)->findOrFail($parentId);
 
         if ($parent->is_private) {
             return;
@@ -1059,19 +1088,17 @@ class ClientPortal extends Component
             $websites = Website::where('project_id', $this->selectedCompanyId)->orderBy('name')->get();
         }
 
-        $projectIds = $this->client->companies()->pluck('projects.id');
-
         // Stats for dashboard
         $stats = $this->getStats();
 
         // Recent tickets for dashboard (last 5)
-        $recentTasks = Task::whereIn('project_id', $projectIds)
+        $recentTasks = $this->ticketQuery()
             ->orderBy('updated_at', 'desc')
             ->limit(5)
             ->get();
 
         // Filtered & paginated tickets for "My Tickets" tab
-        $ticketsQuery = Task::whereIn('project_id', $projectIds);
+        $ticketsQuery = $this->ticketQuery();
 
         // Status filter
         if ($this->statusFilter === 'open') {
@@ -1099,6 +1126,7 @@ class ClientPortal extends Component
             'stats' => $stats,
             'recentTasks' => $recentTasks,
             'tickets' => $tickets,
+            'statusTasks' => $this->statusQuery()->with('project:id,name')->orderByDesc('updated_at')->limit(30)->get(),
         ])->layout('layouts.portal');
     }
 }

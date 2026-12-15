@@ -577,6 +577,32 @@
             </div>
         </div>
 
+        <!-- Onboarding / compliance status (read-only) -->
+        @if($statusTasks->isNotEmpty())
+            @php
+                $statusLabels = ['todo' => 'To Do', 'in_progress' => 'In Progress', 'review' => 'Review', 'done' => 'Done', 'email_inbox' => 'To Do'];
+                $statusTone = ['todo' => 'bg-slate-100 text-slate-600 dark:bg-white/5 dark:text-slate-300', 'in_progress' => 'bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300', 'review' => 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300', 'done' => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300', 'email_inbox' => 'bg-slate-100 text-slate-600'];
+            @endphp
+            <div class="glass-panel rounded-2xl p-4 space-y-3">
+                <div>
+                    <h3 class="text-xs uppercase font-bold tracking-wider text-slate-400 dark:text-slate-500"><i class="fa-solid fa-clipboard-check mr-1.5"></i>Onboarding status</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Progress of the work our team does for your companies. For information only.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    @foreach($statusTasks as $st)
+                        <button type="button" wire:click="openTaskModal({{ $st->id }})" wire:key="status-{{ $st->id }}" class="text-left p-3 rounded-xl border border-slate-200/70 dark:border-white/10 hover:border-indigo-300 transition cursor-pointer">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-500">{{ $st->project?->name ?? 'General' }}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $statusTone[$st->status] ?? '' }}">{{ $statusLabels[$st->status] ?? ucfirst($st->status) }}</span>
+                            </div>
+                            <p class="text-sm font-semibold text-slate-800 dark:text-slate-200 mt-1 truncate">{{ $st->title }}</p>
+                            <p class="text-[10px] text-slate-400 mt-1">Updated {{ $st->updated_at->diffForHumans() }}</p>
+                        </button>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
         <!-- Tickets List -->
         <div class="space-y-3">
             @forelse($tickets as $t)
@@ -654,6 +680,7 @@
     @if($showTaskModal && $viewTaskId)
         @php
             $viewTask = \App\Models\Task::with(['comments.replies', 'media'])->find($viewTaskId);
+            $statusOnly = $viewTask && $viewTask->isOnboardingType();
         @endphp
         @if($viewTask)
             <div class="fixed inset-0 overflow-y-auto z-50 flex p-4 modal-safe-center bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm animate-fade-in" @keydown.escape.window="$wire.closeModal()">
@@ -681,16 +708,22 @@
                         <div class="lg:w-[62%] flex flex-col min-h-0 border-r border-slate-100 dark:border-slate-700/40">
                             <div class="flex-1 overflow-y-auto custom-scroll px-6 py-5 space-y-6">
 
-                                {{-- Description --}}
+                                {{-- Description (internal notes of status tasks are not shown) --}}
+                                @if($statusOnly)
+                                    <div class="p-4 rounded-xl bg-sky-50/60 dark:bg-sky-950/20 border border-sky-100 dark:border-sky-900/40 text-sm text-slate-600 dark:text-slate-300">
+                                        This is a status card: it shows how far our team has come with this step. Questions? Create a support request and we will answer there.
+                                    </div>
+                                @else
                                 <div class="space-y-2">
                                     <h4 class="text-xs uppercase font-bold text-slate-400 dark:text-slate-500 tracking-wider flex items-center gap-1.5">
                                         <i class="fa-solid fa-align-left text-[10px]"></i> Description
                                     </h4>
                                     <div class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{!! $viewTask->description ?: 'No description provided.' !!}</div>
                                 </div>
+                                @endif
 
                                 {{-- Attachments --}}
-                                @if(config('features.task_attachments', true) && $viewTask->hasMedia('documents'))
+                                @if(! $statusOnly && config('features.task_attachments', true) && $viewTask->hasMedia('documents'))
                                 <div class="space-y-2">
                                     <h4 class="text-xs uppercase font-bold text-slate-400 dark:text-slate-500 tracking-wider flex items-center gap-1.5">
                                         <i class="fa-solid fa-paperclip text-[10px]"></i> Attachments
@@ -709,7 +742,7 @@
                                 @endif
 
                                 {{-- Activity / Discussion --}}
-                                @if(config('features.client_portal_comments', true))
+                                @if(! $statusOnly && config('features.client_portal_comments', true))
                                 <div class="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-700/40">
                                     <h4 class="text-xs uppercase font-bold text-slate-400 dark:text-slate-500 tracking-wider flex items-center gap-1.5">
                                         <i class="fa-solid fa-stream text-[10px]"></i> Activity
@@ -919,7 +952,7 @@
                                         </span>
                                     </div>
                                     @endif
-                                    @if($viewTask->assignee)
+                                    @if(! $statusOnly && $viewTask->assignee)
                                     <div class="flex items-center justify-between">
                                         <span class="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 tracking-wider">Assignee</span>
                                         <div class="flex items-center gap-1.5">
