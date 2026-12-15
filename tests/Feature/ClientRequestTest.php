@@ -27,6 +27,10 @@ class ClientRequestTest extends TestCase
         $this->assertSame($client->id, $r->client_id);
         $this->assertEquals(800, (float) $r->quoted_amount); // 300 + 500, EUR
         $this->assertSame('EUR', $r->quoted_currency);
+
+        $task = \App\Models\Task::findOrFail($r->task_id);
+        $this->assertSame('email_inbox', $task->status);
+        $this->assertSame('client_request', $task->type);
     }
 
     public function test_mixed_currencies_are_not_summed_and_unknown_country_is_rejected(): void

@@ -24,6 +24,7 @@
                     </div>
                     <span class="px-2.5 py-1 rounded-full text-xs font-semibold {{ $tone[$r->status] ?? '' }}">{{ \App\Models\ClientRequest::STATUSES[$r->status] }}</span>
                 </div>
+                @if($r->task_id)<a href="{{ route('tasks.kanban') }}" class="text-xs font-semibold text-sky-600 hover:underline" wire:navigate>Also on the Kanban board (Client Requests column)</a>@endif
                 @if($r->company_name || $r->project)<p class="text-sm">Company: <strong>{{ $r->project?->name ?? $r->company_name }}</strong></p>@endif
                 @if($r->notes)<p class="text-sm text-slate-600 dark:text-slate-300 whitespace-pre-line">{{ $r->notes }}</p>@endif
                 @can('manage_clients')
