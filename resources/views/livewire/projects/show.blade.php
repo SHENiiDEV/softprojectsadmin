@@ -40,6 +40,47 @@
         </div>
     </div>
 
+    <!-- Overview: clients, terms, price -->
+    <div class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2">
+            <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Clients</span>
+            <div class="flex flex-wrap gap-2">
+                @forelse($links as $l)
+                    <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-semibold text-slate-700 dark:text-slate-200">
+                        {{ $l['name'] }}
+                        @if($l['main'])<span class="px-1.5 py-0.5 rounded-full text-[10px] bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300">Main</span>@endif
+                        @if($canPartners && $l['model'])
+                            <span class="px-1.5 py-0.5 rounded-full text-[10px] {{ $l['model'] === 'fixed' ? 'bg-violet-100 text-violet-700' : 'bg-amber-100 text-amber-700' }}">
+                                {{ $l['model'] === 'percent' && $l['rate'] !== null ? 'Percent '.rtrim(rtrim(number_format($l['rate'], 3), '0'), '.').'%' : ucfirst($l['model']) }}
+                            </span>
+                        @endif
+                    </span>
+                @empty
+                    <span class="text-sm text-slate-500">No client linked</span>
+                @endforelse
+            </div>
+            <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+                <div><span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Company country</span>{{ $project->company_country ?: '—' }}</div>
+                <div><span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Director country</span>{{ $project->director_country ?: '—' }}</div>
+                <div><span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Sites</span>{{ $project->websites->count() }}</div>
+                <div><span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Billing</span>{{ $project->billing_mode ?: 'subscription' }}</div>
+            </div>
+        </div>
+        @if($canPartners && $clientPrice && count($clientPrice['lines']))
+            @php $sym = ['EUR' => '€', 'GBP' => '£']; @endphp
+            <div class="rounded-xl bg-violet-50/60 dark:bg-violet-950/20 border border-violet-100 dark:border-violet-900/40 p-4 text-sm">
+                <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Main client pays / month</span>
+                @foreach($clientPrice['lines'] as $line)
+                    <div class="flex justify-between gap-3"><span class="truncate">{{ $line['label'] }}</span><span class="tabular-nums">{{ $sym[$line['currency']] ?? $line['currency'] }}{{ number_format($line['amount'], 2) }}</span></div>
+                @endforeach
+                <div class="flex justify-between font-bold border-t border-violet-100 dark:border-violet-900/40 mt-2 pt-2">
+                    <span>Total</span>
+                    <span class="tabular-nums">{{ collect($clientPrice['totals'])->map(fn ($sum, $cur) => ($sym[$cur] ?? $cur).number_format($sum, 2))->implode(' + ') }}</span>
+                </div>
+            </div>
+        @endif
+    </div>
+
     <!-- Company Status Badges & Quick Stats -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- Project Status Card -->
