@@ -62,6 +62,21 @@ class MultiAssigneeTaskTest extends TestCase
         $this->assertTrue($task->assignees->contains($this->agent2));
     }
 
+    public function test_client_logins_cannot_be_assignees(): void
+    {
+        $client = User::factory()->create();
+        $client->assignRole('client');
+
+        Livewire::test(KanbanBoard::class)
+            ->set('taskTitle', 'Should not save')
+            ->set('taskPriority', 'high')
+            ->set('taskStatus', 'todo')
+            ->set('taskAssignees', [(string) $client->id])
+            ->call('saveTask')
+            ->assertHasErrors('taskAssignees.0')
+            ->assertViewHas('users', fn ($users) => ! $users->contains('id', $client->id));
+    }
+
     public function test_notifications_sent_to_both_assignees_on_comment(): void
     {
         Queue::fake();
