@@ -147,9 +147,9 @@ class Index extends Component
         $totalCompanies = Project::count();
 
         $query = Client::query()
-            ->withCount('companies')
+            ->withCount(['companies', 'portalUsers'])
             ->with(['companies' => function ($q) {
-                $q->select('id', 'client_id', 'name', 'status', 'ubo', 'archived_at')
+                $q->select('projects.id', 'projects.client_id', 'projects.name', 'projects.status', 'projects.ubo', 'projects.archived_at')
                     ->with(['websites' => fn ($w) => $w->select('id', 'project_id', 'url', 'status')]);
             }])
             ->when($this->search, function ($q) use ($like) {

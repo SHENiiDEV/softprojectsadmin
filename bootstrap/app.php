@@ -30,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             SetUserPreferences::class,
             \App\Http\Middleware\PartnersStayInCabinet::class,
+            \App\Http\Middleware\ClientSecurityGate::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -41,6 +41,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'view_reports',
             'manage_users',
             'manage_partners',
+            'view_client_billing',
             'view_own_earnings',
         ];
 
@@ -109,6 +110,9 @@ class RolesAndPermissionsSeeder extends Seeder
         // External partners only get the partner cabinet
         $partnerRole = Role::findOrCreate('partner', 'web');
         $partnerRole->syncPermissions(['view_own_earnings']);
+
+        // Clients only get their billing cabinet
+        Role::findOrCreate('client', 'web')->syncPermissions(['view_client_billing']);
 
         // Create default users (idempotent, using updateOrCreate)
         $admin = User::updateOrCreate(

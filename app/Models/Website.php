@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['project_id', 'responsible_user_id', 'name', 'url', 'status', 'gateways', 'socials', 'visa_status', 'mastercard_status', 'partner_model', 'billing_mode', 'delivered_at'])]
+#[Fillable(['project_id', 'responsible_user_id', 'name', 'url', 'status', 'gateways', 'socials', 'visa_status', 'mastercard_status', 'partner_model', 'billing_mode', 'delivered_at', 'client_id', 'kind'])]
 class Website extends Model
 {
     use HasFactory;
@@ -67,6 +67,32 @@ class Website extends Model
     /**
      * Team member responsible for this website.
      */
+    /**
+     * Optional: the site sits under another client than its company (same company, different client per site).
+     * Empty means the client of the company.
+     */
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(Client::class);
+    }
+
+    public const KINDS = [
+        'ours' => 'Our website',
+        'client' => "Client's own website",
+    ];
+
+    /** Our site: we build it, the client pays for it and the web manager earns. A client's own site is never charged. */
+    public function isOurs(): bool
+    {
+        return $this->kind !== 'client';
+    }
+
+    /** The client this site is billed to: its own override, else the company's client. */
+    public function effectiveClient(): ?Client
+    {
+        return $this->client_id ? $this->client : $this->project?->client;
+    }
+
     public function responsible(): BelongsTo
     {
         return $this->belongsTo(User::class, 'responsible_user_id');

@@ -16,7 +16,7 @@ class Show extends Component
 
     public function mount(Project $project): void
     {
-        $this->project = $project->load(['director.manager', 'manager', 'websites']);
+        $this->project = $project->load(['director.manager', 'manager', 'websites', 'clients']);
     }
 
     public function openNoteModal(): void
@@ -49,6 +49,21 @@ class Show extends Component
 
     public function render()
     {
-        return view('livewire.projects.show');
+        $canPartners = config('features.partners') && auth()->user()->can('manage_partners');
+
+        $links = $this->project->clients->map(fn ($c) => [
+            'name' => $c->name,
+            'main' => (int) $c->id === (int) $this->project->client_id,
+            'model' => $canPartners ? \App\Services\Partners\PartnerModel::forLink($this->project, $c) : null,
+            'rate' => $canPartners ? \App\Services\Partners\PartnerModel::percentRate($this->project, $c) : null,
+        ]);
+
+        return view('livewire.projects.show', [
+            'links' => $links,
+            'canPartners' => $canPartners,
+            'clientPrice' => $canPartners
+                ? app(\App\Services\Partners\ClientPricing::class)->forProject($this->project, $this->project->company_country, $this->project->director_country)
+                : null,
+        ]);
     }
 }

@@ -55,19 +55,39 @@
                     @error('url') <span class="text-[10px] text-rose-500 mt-1 block">{{ $message }}</span> @enderror
                 </div>
 
+                <!-- Type of website -->
+                <div class="md:col-span-2">
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Website type</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        @foreach(\App\Models\Website::KINDS as $kindKey => $kindLabel)
+                            <label class="flex items-start gap-2 p-3 rounded-xl border cursor-pointer text-xs {{ $kind === $kindKey ? 'border-sky-500 bg-sky-50/60 dark:bg-sky-950/20' : 'border-slate-200 dark:border-slate-800' }}">
+                                <input type="radio" wire:model.live="kind" value="{{ $kindKey }}" class="mt-0.5">
+                                <span><span class="font-semibold text-slate-800 dark:text-slate-100">{{ $kindLabel }}</span><br><span class="text-slate-500">{{ $kindKey === 'ours' ? 'We build it: €300/mo for the client, +€50/mo for the web manager (Responsible).' : 'Nothing is charged or paid for it.' }}</span></span>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+
+                <!-- Billed to another client -->
+                <div class="md:col-span-2">
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">{{ $kind === 'client' ? 'Whose website is it' : 'Client who pays for it' }} <span class="normal-case font-normal">(one of the company's clients)</span></label>
+                    <x-client-select model="site_client_id" :clients="$clients" placeholder="Main client of the company" />
+                    @error('site_client_id') <span class="text-[10px] text-rose-500 mt-1 block">{{ $message }}</span> @enderror
+                </div>
+
                 <!-- Responsible -->
                 <div>
                     <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">Responsible</label>
                     <select wire:model="responsible_user_id" class="w-full px-3.5 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all duration-200">
                         <option value="">Not assigned</option>
-                        @foreach($users as $responsibleUser)
+                        @foreach($responsibleUsers as $responsibleUser)
                             <option value="{{ $responsibleUser->id }}">{{ $responsibleUser->name }}</option>
                         @endforeach
                     </select>
                     @error('responsible_user_id') <span class="text-[10px] text-rose-500 mt-1 block">{{ $message }}</span> @enderror
                 </div>
 
-                @if(config('features.partners') && auth()->user()->can('manage_partners'))
+                @if(config('features.partners') && auth()->user()->can('manage_partners') && $kind === 'ours')
                     <div class="md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-xl bg-violet-50/60 dark:bg-violet-950/20 border border-violet-100 dark:border-violet-900/40">
                         <div>
                             <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Partner Model</label>
@@ -308,6 +328,9 @@
                                 <div class="text-[11px] mt-0.5 {{ $web->responsible ? 'text-slate-500 dark:text-slate-400' : 'text-slate-300 dark:text-slate-600' }}">
                                     <i class="fa-solid fa-user-tie mr-1"></i>{{ $web->responsible?->name ?? 'No responsible' }}
                                 </div>
+                                @if($web->client)
+                                    <div class="text-[11px] mt-0.5 text-violet-600 dark:text-violet-400"><i class="fa-solid fa-user-group mr-1"></i>Client: {{ $web->client->name }}</div>
+                                @endif
                                 @if(!empty($web->gateways))
                                     <div class="flex flex-wrap gap-1 mt-1 max-w-[320px]">
                                         @foreach($web->gateways as $gw)

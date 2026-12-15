@@ -40,6 +40,9 @@ class Index extends Component
 
     public string $role = 'worker';
 
+    /** Only for the `client` role: whose billing cabinet this login opens. */
+    public ?int $client_id = null;
+
     public string $color = '#3b82f6';
 
     public string $newPassword = '';
@@ -86,6 +89,7 @@ class Index extends Component
         $this->email = '';
         $this->password = '';
         $this->role = 'worker';
+        $this->client_id = null;
         $this->color = '#3b82f6';
         $this->showModal = true;
     }
@@ -102,6 +106,7 @@ class Index extends Component
         $this->email = $user->email;
         $this->password = '';
         $this->role = $user->roles->first()?->name ?? 'worker';
+        $this->client_id = $user->client_id;
         $this->color = $user->color ?: '#3b82f6';
         $this->showModal = true;
     }
@@ -170,14 +175,15 @@ class Index extends Component
 
         $rules = [
             'name' => 'required|string|max:255',
-            'role' => 'required|in:admin,manager,curator,worker,partner',
+            'role' => 'required|in:admin,manager,curator,worker,partner,client',
+            'client_id' => 'nullable|required_if:role,client|exists:clients,id',
             'color' => 'nullable|string|max:30',
         ];
 
         // Only an administrator may grant the admin role or touch an administrator's account;
         // otherwise changing an admin's email + "forgot password" would be a way to take the account over.
-        if (! $isAdmin && in_array($this->role, ['admin', 'partner'], true)) {
-            session()->flash('error', 'Only administrators can give the administrator or partner role.');
+        if (! $isAdmin && in_array($this->role, ['admin', 'partner', 'client'], true)) {
+            session()->flash('error', 'Only administrators can give the administrator, partner or client role.');
 
             return;
         }
@@ -209,6 +215,7 @@ class Index extends Component
                 'color' => $this->color ?: '#3b82f6',
             ]);
             $user->syncRoles([$this->role]);
+            $user->forceFill(['client_id' => $this->role === 'client' ? $this->client_id : null])->save();
 
             $changes = [];
             foreach (['name' => $this->name, 'email' => $this->email, 'role' => $this->role] as $field => $new) {
@@ -238,6 +245,9 @@ class Index extends Component
                 'color' => $this->color ?: '#3b82f6',
             ]);
             $user->assignRole($this->role);
+            if ($this->role === 'client') {
+                $user->forceFill(['client_id' => $this->client_id, 'must_change_password' => true])->save();
+            }
 
             ActivityLog::create([
                 'user_id' => $actor->id,
@@ -249,6 +259,29 @@ class Index extends Component
         }
 
         $this->showModal = false;
+    }
+
+    /**
+     * A client lost the phone: remove the authenticator so they have to bind a new one at the next login.
+     */
+    public function resetTwoFactor(int $userId): void
+    {
+        $this->requirePermission('manage_users');
+        abort_unless(auth()->user()->hasRole('admin'), 403);
+
+        $user = User::findOrFail($userId);
+        abort_unless($user->hasRole('client'), 422);
+
+        $user->forceFill(['two_factor_secret' => null, 'two_factor_confirmed_at' => null, 'remember_token' => Str::random(60)])->save();
+        $this->endSessionsOf($user);
+
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'client_two_factor_reset',
+            'description' => "Authenticator of {$user->name} ({$user->email}) was reset by ".auth()->user()->name,
+        ]);
+
+        session()->flash('message', "Authenticator of {$user->name} reset: they bind a new one at the next sign-in.");
     }
 
     /**
@@ -274,6 +307,8 @@ class Index extends Component
         $user->forceFill([
             'password' => Hash::make($this->newPassword),
             'remember_token' => Str::random(60),
+            // A client has to choose their own password after an admin set one for them
+            'must_change_password' => $user->hasRole('client') ? true : $user->must_change_password,
         ])->save();
 
         if ($this->signOutEverywhere) {
@@ -375,6 +410,7 @@ class Index extends Component
             'users' => $users,
             'resetUser' => $this->showResetModal && $this->editingUserId ? User::find($this->editingUserId) : null,
             'viewerIsAdmin' => auth()->user()->hasRole('admin'),
+            'clients' => \App\Models\Client::orderBy('name')->get(['id', 'name']),
         ]);
     }
 }

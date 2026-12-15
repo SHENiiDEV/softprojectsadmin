@@ -7,7 +7,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="font-outfit font-extrabold text-2xl text-slate-800 dark:text-white tracking-tight">Clients Registry</h1>
-            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Manage client accounts, view linked companies, and access Jira support portals.</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Manage client accounts, view linked companies, and and manage their portal logins.</p>
         </div>
         @if(auth()->user()->hasAnyRole(['admin', 'manager']))
             <div>
@@ -137,7 +137,7 @@
                         <tr class="text-slate-400 dark:text-slate-500 text-xs font-semibold uppercase border-b border-slate-100 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-950/20">
                             <th class="py-4 px-6">Client</th>
                             <th class="py-4 px-6">Companies Linked</th>
-                            <th class="py-4 px-6">Portal Link (Jira Support)</th>
+                            <th class="py-4 px-6">Portal logins</th>
                             @if(auth()->user()->hasAnyRole(['admin', 'manager']))
                                 <th class="py-4 px-6 text-right">Actions</th>
                             @endif
@@ -146,8 +146,6 @@
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800/40 text-sm">
                         @forelse($clients as $client)
                             @php
-                                $portalUrl = url('/portal/' . $client->hash);
-                                $btnId = 'copy-btn-table-' . $client->id;
                                 $isExpanded = in_array($client->id, $expandedClientIds);
                                 $initials = strtoupper(substr($client->name, 0, 2));
                             @endphp
@@ -176,19 +174,11 @@
                                     </button>
                                 </td>
 
-                                <!-- Portal Link -->
+                                <!-- Portal logins -->
                                 <td class="py-4 px-6">
-                                    <div class="flex items-center space-x-2">
-                                        <span class="font-mono text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-200/60 dark:border-slate-800 select-all max-w-xs truncate" title="{{ $portalUrl }}">
-                                            {{ $portalUrl }}
-                                        </span>
-                                        <button type="button" 
-                                                id="{{ $btnId }}"
-                                                onclick="window.copyPortalLink('{{ $portalUrl }}', '{{ $btnId }}')" 
-                                                class="inline-flex items-center px-2.5 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-400 border border-indigo-200/40 dark:border-indigo-900/40 rounded-lg shadow-sm transition-all duration-150 cursor-pointer">
-                                            <i class="fa-solid fa-copy mr-1"></i> Copy Link
-                                        </button>
-                                    </div>
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold {{ $client->portal_users_count ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400' }}">
+                                        <i class="fa-solid fa-user-lock mr-1.5"></i>{{ $client->portal_users_count }} {{ \Illuminate\Support\Str::plural('login', $client->portal_users_count) }}
+                                    </span>
                                 </td>
 
                                 <!-- Actions -->
@@ -290,8 +280,6 @@
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             @forelse($clients as $client)
                 @php
-                    $portalUrl = url('/portal/' . $client->hash);
-                    $btnId = 'copy-btn-grid-' . $client->id;
                     $initials = strtoupper(substr($client->name, 0, 2));
                 @endphp
                 <div class="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-200 space-y-4 flex flex-col justify-between">
@@ -358,15 +346,10 @@
                         </div>
                     </div>
 
-                    <!-- Card Footer (Jira Link Copy) -->
+                    <!-- Card Footer (portal logins) -->
                     <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
-                        <span class="text-xs font-semibold text-slate-400">Jira Portal</span>
-                        <button type="button" 
-                                id="{{ $btnId }}"
-                                onclick="window.copyPortalLink('{{ $portalUrl }}', '{{ $btnId }}')" 
-                                class="inline-flex items-center px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-400 border border-indigo-200/40 dark:border-indigo-900/40 rounded-xl transition-all duration-150 cursor-pointer">
-                            <i class="fa-solid fa-copy mr-1"></i> Copy Link
-                        </button>
+                        <span class="text-xs font-semibold text-slate-400">Portal logins</span>
+                        <span class="text-xs font-semibold {{ $client->portal_users_count ? 'text-emerald-600' : 'text-slate-400' }}">{{ $client->portal_users_count }}</span>
                     </div>
                 </div>
             @empty

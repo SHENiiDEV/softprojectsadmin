@@ -20,6 +20,13 @@ class Project extends Model implements HasMedia
 
     protected static function booted(): void
     {
+        // The main client always has a link (terms of an existing link are left alone).
+        static::saved(function (Project $project) {
+            if ($project->client_id) {
+                $project->clients()->syncWithoutDetaching([$project->client_id]);
+            }
+        });
+
         static::updated(function (Project $project) {
             if (! config('features.company_changelog', true)) {
                 return;
@@ -193,6 +200,15 @@ class Project extends Model implements HasMedia
     /**
      * Director Curator as a real person (partner or colleague). The old free-text `ubo` stays as history.
      */
+    /**
+     * Every client this company sits under, each with its own partner terms (pivot: partner_model, percent_rate).
+     * `client_id` stays the main client: it is billed for the company itself and the director.
+     */
+    public function clients(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Client::class, 'client_project')->withPivot(['partner_model', 'percent_rate'])->withTimestamps();
+    }
+
     public function curatorUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'curator_user_id');

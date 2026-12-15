@@ -13,7 +13,7 @@ use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'email', 'password', 'color', 'telegram_id', 'telegram_username', 'tg_link_token', 'notification_settings', 'avatar_path', 'timezone', 'language'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -65,6 +65,9 @@ class User extends Authenticatable
             'password' => 'hashed',
             'telegram_id' => 'integer',
             'notification_settings' => 'array',
+            'must_change_password' => 'boolean',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 
@@ -95,5 +98,16 @@ class User extends Authenticatable
         ];
 
         return $gradients[$this->id % count($gradients)];
+    }
+
+    public function hasTwoFactor(): bool
+    {
+        return $this->two_factor_secret !== null && $this->two_factor_confirmed_at !== null;
+    }
+
+    /** The client this login belongs to (role `client` only). */
+    public function client(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Client::class);
     }
 }

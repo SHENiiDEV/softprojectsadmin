@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
@@ -27,9 +28,15 @@ class Client extends Model
     /**
      * Get the companies (projects) associated with the client.
      */
-    public function companies(): HasMany
+    public function companies(): BelongsToMany
     {
-        return $this->hasMany(Project::class, 'client_id');
+        return $this->belongsToMany(Project::class, 'client_project')->withPivot(['partner_model', 'percent_rate'])->withTimestamps();
+    }
+
+    /** Logins of this client (role `client`) for the portal. */
+    public function portalUsers(): HasMany
+    {
+        return $this->hasMany(User::class);
     }
 
     /**
