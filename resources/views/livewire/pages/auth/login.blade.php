@@ -26,8 +26,13 @@ new #[Layout('layouts.guest')] class extends Component
 
 <div class="backdrop-blur-lg bg-slate-950/45 border border-slate-800/80 shadow-2xl rounded-3xl p-8 space-y-6 ring-1 ring-white/5">
     <div class="text-center">
-        <h2 class="font-outfit font-extrabold text-2xl text-white tracking-tight">Welcome Back</h2>
-        <p class="text-xs text-slate-400 mt-1.5">Sign in to your SoftProject Hub account</p>
+        @if(request()->routeIs('portal.login'))
+            <h2 class="font-outfit font-extrabold text-2xl text-white tracking-tight">Partner Portal</h2>
+            <p class="text-xs text-slate-400 mt-1.5">Your companies, fees and requests in one place</p>
+        @else
+            <h2 class="font-outfit font-extrabold text-2xl text-white tracking-tight">Welcome Back</h2>
+            <p class="text-xs text-slate-400 mt-1.5">Sign in to your SoftProject Hub account</p>
+        @endif
     </div>
 
     <!-- Session Status -->

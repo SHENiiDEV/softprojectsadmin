@@ -11,6 +11,10 @@ Route::middleware('guest')->group(function () {
     Volt::route('login', 'pages.auth.login')
         ->name('login');
 
+    // Branded entry point for client logins (same form, "Partner Portal" look).
+    Volt::route('portal/login', 'pages.auth.login')
+        ->name('portal.login');
+
     Volt::route('forgot-password', 'pages.auth.forgot-password')
         ->name('password.request');
 

@@ -4,7 +4,11 @@ namespace App\Livewire\Clients;
 
 use App\Livewire\Concerns\RequiresPermission;
 use App\Models\Client;
+use App\Models\ActivityLog;
 use App\Models\Project;
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -45,6 +49,134 @@ class Index extends Component
     public function mount(): void
     {
         $this->requirePermission('view_clients');
+    }
+
+    // Portal logins of one client
+    public bool $showLogins = false;
+
+    public ?int $loginsClientId = null;
+
+    public string $loginName = '';
+
+    public string $loginEmail = '';
+
+    /** Temporary password, shown once right after it is created */
+    public ?string $issuedPassword = null;
+
+    public ?string $issuedFor = null;
+
+    public function openLogins(int $clientId): void
+    {
+        $this->requirePermission('manage_clients');
+        $this->loginsClientId = Client::findOrFail($clientId)->id;
+        $this->reset(['loginName', 'loginEmail', 'issuedPassword', 'issuedFor']);
+        $this->resetErrorBag();
+        $this->showLogins = true;
+    }
+
+    public function closeLogins(): void
+    {
+        $this->reset(['showLogins', 'loginsClientId', 'loginName', 'loginEmail', 'issuedPassword', 'issuedFor']);
+    }
+
+    public function createLogin(): void
+    {
+        $this->requirePermission('manage_clients');
+        abort_unless(auth()->user()->hasAnyRole(['admin', 'manager']), 403);
+        $client = Client::findOrFail($this->loginsClientId);
+
+        $this->validate([
+            'loginName' => 'required|string|max:255',
+            'loginEmail' => 'required|string|email|max:255|unique:users,email',
+        ]);
+
+        $password = $this->temporaryPassword();
+        $user = User::create(['name' => $this->loginName, 'email' => $this->loginEmail, 'password' => Hash::make($password)]);
+        $user->assignRole('client');
+        $user->forceFill(['client_id' => $client->id, 'must_change_password' => true])->save();
+
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'client_id' => $client->id,
+            'action' => 'client_login_created',
+            'description' => "Portal login {$user->email} for {$client->name} was created by ".auth()->user()->name,
+        ]);
+
+        $this->issuedFor = $user->email;
+        $this->issuedPassword = $password;
+        $this->reset(['loginName', 'loginEmail']);
+    }
+
+    public function resetLoginPassword(int $userId): void
+    {
+        $this->requirePermission('manage_clients');
+        abort_unless(auth()->user()->hasAnyRole(['admin', 'manager']), 403);
+        $user = $this->loginOfCurrentClient($userId);
+
+        $password = $this->temporaryPassword();
+        $user->forceFill(['password' => Hash::make($password), 'must_change_password' => true, 'remember_token' => Str::random(60)])->save();
+        $this->endSessionsOf($user);
+
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'client_id' => $user->client_id,
+            'action' => 'client_login_password_reset',
+            'description' => "Password of portal login {$user->email} was reset by ".auth()->user()->name,
+        ]);
+
+        $this->issuedFor = $user->email;
+        $this->issuedPassword = $password;
+    }
+
+    public function resetLoginTwoFactor(int $userId): void
+    {
+        $this->requirePermission('manage_clients');
+        abort_unless(auth()->user()->hasRole('admin'), 403);
+        $user = $this->loginOfCurrentClient($userId);
+
+        $user->forceFill(['two_factor_secret' => null, 'two_factor_confirmed_at' => null, 'remember_token' => Str::random(60)])->save();
+        $this->endSessionsOf($user);
+
+        ActivityLog::create([
+            'user_id' => auth()->id(),
+            'client_id' => $user->client_id,
+            'action' => 'client_two_factor_reset',
+            'description' => "Authenticator of {$user->name} ({$user->email}) was reset by ".auth()->user()->name,
+        ]);
+
+        session()->flash('message', 'Authenticator reset: a new one is bound at the next sign-in.');
+    }
+
+    private function loginOfCurrentClient(int $userId): User
+    {
+        $user = User::where('client_id', $this->loginsClientId)->findOrFail($userId);
+        abort_unless($user->hasRole('client'), 422);
+
+        return $user;
+    }
+
+    /** 14 characters with upper and lower case letters and digits, easy to read aloud. */
+    private function temporaryPassword(): string
+    {
+        $chars = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789'];
+        $out = [];
+        foreach ($chars as $set) {
+            $out[] = $set[random_int(0, strlen($set) - 1)];
+        }
+        $all = implode('', $chars);
+        while (count($out) < 14) {
+            $out[] = $all[random_int(0, strlen($all) - 1)];
+        }
+        shuffle($out);
+
+        return implode('', $out);
+    }
+
+    private function endSessionsOf(User $user): void
+    {
+        if (config('session.driver') === 'database') {
+            DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+        }
     }
 
     public function updatingSearch(): void
@@ -171,10 +303,13 @@ class Index extends Component
 
         $clients = $query->paginate(50);
 
+        $loginsClient = $this->loginsClientId ? Client::with('portalUsers')->find($this->loginsClientId) : null;
+
         return view('livewire.clients.index', [
             'clients' => $clients,
             'totalClients' => $totalClients,
             'totalCompanies' => $totalCompanies,
+            'loginsClient' => $this->loginsClientId ? Client::with('portalUsers')->find($this->loginsClientId) : null,
         ]);
     }
 }

@@ -5,7 +5,8 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ config('app.name', 'SoftProject Hub') }}</title>
+        @php $isPortal = request()->routeIs('portal.login') || request()->routeIs('client.*'); @endphp
+        <title>{{ $isPortal ? 'Partner Portal · SoftProjects' : config('app.name', 'SoftProject Hub') }}</title>
 
         <!-- PWA & Mobile Web App Meta -->
         <meta name="mobile-web-app-capable" content="yes">
@@ -43,6 +44,9 @@
                     <a href="/" class="flex flex-col items-center gap-3" wire:navigate>
                         <img src="{{ asset('brand/softprojects-mark.png') }}" alt="SoftProjects" class="h-20 w-20 object-contain drop-shadow-[0_8px_24px_rgba(56,130,246,0.35)]">
                         <span class="font-outfit font-extrabold text-2xl tracking-tight text-white">Soft<span class="text-sky-400">Projects</span></span>
+                        @if($isPortal)
+                            <span class="px-3 py-1 rounded-full border border-sky-400/30 bg-sky-400/10 text-[11px] font-bold uppercase tracking-[0.25em] text-sky-300">Partner Portal</span>
+                        @endif
                     </a>
                 </div>
 

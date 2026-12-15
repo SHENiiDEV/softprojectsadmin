@@ -176,9 +176,9 @@
 
                                 <!-- Portal logins -->
                                 <td class="py-4 px-6">
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold {{ $client->portal_users_count ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400' }}">
+                                    <button type="button" wire:click="openLogins({{ $client->id }})" title="Manage portal logins" class="cursor-pointer hover:ring-2 hover:ring-sky-300/50 inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold {{ $client->portal_users_count ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400' }}">
                                         <i class="fa-solid fa-user-lock mr-1.5"></i>{{ $client->portal_users_count }} {{ \Illuminate\Support\Str::plural('login', $client->portal_users_count) }}
-                                    </span>
+                                    </button>
                                 </td>
 
                                 <!-- Actions -->
@@ -444,4 +444,62 @@
             };
         }
     </script>
+
+    @if($showLogins && $loginsClient)
+        <div class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
+            <div class="flex items-center justify-center min-h-screen px-4">
+                <div class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm" wire:click="closeLogins"></div>
+                <div class="relative w-full max-w-xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <h3 class="font-outfit font-bold text-lg text-slate-800 dark:text-white">Portal logins</h3>
+                            <p class="text-xs text-slate-400">{{ $loginsClient->name }} signs in at <span class="font-mono">{{ url('/portal/login') }}</span></p>
+                        </div>
+                        <button type="button" wire:click="closeLogins" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+
+                    @if($issuedPassword)
+                        <div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-sm space-y-2">
+                            <p class="font-semibold text-amber-800 dark:text-amber-300">Temporary password for {{ $issuedFor }}</p>
+                            <p class="font-mono text-base select-all text-slate-800 dark:text-slate-100">{{ $issuedPassword }}</p>
+                            <p class="text-xs text-amber-700 dark:text-amber-400">It is shown only now. Send it to the client over a secure channel; on first sign-in they must set their own password and bind an authenticator app.</p>
+                        </div>
+                    @endif
+
+                    <div class="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-100 dark:border-slate-800 rounded-xl">
+                        @forelse($loginsClient->portalUsers as $u)
+                            <div class="flex flex-wrap items-center gap-2 px-4 py-3 text-sm" wire:key="login-{{ $u->id }}">
+                                <div class="mr-auto min-w-0">
+                                    <div class="font-semibold text-slate-800 dark:text-slate-100 truncate">{{ $u->name }}</div>
+                                    <div class="text-xs text-slate-400 truncate">{{ $u->email }}</div>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $u->hasTwoFactor() ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">{{ $u->hasTwoFactor() ? '2FA on' : 'No 2FA yet' }}</span>
+                                <button type="button" wire:click="resetLoginPassword({{ $u->id }})" wire:confirm="Set a new temporary password for {{ $u->email }}? The old one stops working." class="text-xs font-semibold text-sky-600 hover:underline">New password</button>
+                                @if(auth()->user()->hasRole('admin') && $u->hasTwoFactor())
+                                    <button type="button" wire:click="resetLoginTwoFactor({{ $u->id }})" wire:confirm="Reset the authenticator of {{ $u->email }}?" class="text-xs font-semibold text-rose-600 hover:underline">Reset 2FA</button>
+                                @endif
+                            </div>
+                        @empty
+                            <p class="px-4 py-4 text-sm text-slate-400">No logins yet.</p>
+                        @endforelse
+                    </div>
+
+                    <form wire:submit="createLogin" class="space-y-3">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Add a login</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <input type="text" wire:model="loginName" placeholder="Full name" class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-sm">
+                                @error('loginName') <span class="text-xs text-rose-500">{{ $message }}</span> @enderror
+                            </div>
+                            <div>
+                                <input type="email" wire:model="loginEmail" placeholder="Email (the login)" class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-sm">
+                                @error('loginEmail') <span class="text-xs text-rose-500">{{ $message }}</span> @enderror
+                            </div>
+                        </div>
+                        <button type="submit" class="px-5 py-2.5 text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-xl">Create login and generate password</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    @endif
 </div>
