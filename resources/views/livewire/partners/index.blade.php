@@ -43,7 +43,7 @@
                 <thead><tr class="text-left text-xs uppercase tracking-wider text-slate-400"><th class="py-2">Person</th><th class="py-2 text-right">Due</th><th class="py-2 text-right">Paid</th></tr></thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                     @foreach($perUser as $row)
-                        <tr><td class="py-2 font-semibold">{{ $row->user?->name ?? '#'.$row->user_id }}</td>
+                        <tr><td class="py-2 font-semibold">{{ $row->user?->name ?? '#'.$row->user_id }}@if($month !== '' && $row->user) <a href="{{ route('partners.statement', [$row->user_id, $month]) }}" class="ml-2 text-xs font-semibold text-sky-600 hover:underline"><i class="fa-solid fa-file-pdf mr-1"></i>PDF</a>@endif</td>
                             <td class="py-2 text-right text-amber-600">{{ $money($row->due, $row->currency) }}</td>
                             <td class="py-2 text-right text-emerald-600">{{ $money($row->paid, $row->currency) }}</td></tr>
                     @endforeach

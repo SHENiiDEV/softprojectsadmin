@@ -123,7 +123,7 @@
                     @endphp
                     <div class="{{ $card }} overflow-hidden" wire:key="m-{{ $key }}">
                         <div class="flex items-center justify-between px-5 py-3 bg-slate-50/70 dark:bg-slate-950/30 border-b border-slate-100 dark:border-slate-800">
-                            <p class="font-outfit font-bold text-slate-800 dark:text-white">{{ \Carbon\Carbon::parse($key.'-01')->format('F Y') }}</p>
+                            <p class="font-outfit font-bold text-slate-800 dark:text-white">{{ \Carbon\Carbon::parse($key.'-01')->format('F Y') }} <a href="{{ route('partner.statement', $key) }}" class="ml-2 text-xs font-semibold text-sky-600 hover:underline"><i class="fa-solid fa-file-pdf mr-1"></i>PDF</a></p>
                             <p class="text-sm font-semibold text-slate-600 dark:text-slate-300 tabular-nums">{{ $sub }}</p>
                         </div>
                         <ul class="divide-y divide-slate-100 dark:divide-slate-800">
