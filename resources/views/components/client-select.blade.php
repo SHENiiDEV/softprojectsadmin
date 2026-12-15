@@ -1,12 +1,12 @@
-@props(['model' => 'client_id', 'clients', 'placeholder' => 'No client'])
+@props(['model' => 'client_id', 'clients', 'placeholder' => 'No client', 'live' => false, 'exclude' => []])
 
 @php
-    $options = collect($clients)->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values();
+    $options = collect($clients)->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'taken' => in_array($c->id, (array) $exclude)])->values();
 @endphp
 
 <div
     x-data="{
-        value: $wire.entangle(@js($model)),
+        value: $wire.entangle(@js($model)){{ $live ? '.live' : '' }},
         options: @js($options),
         open: false,
         search: '',
@@ -16,14 +16,14 @@
             const q = this.search.trim().toLowerCase();
             return q === '' ? this.options : this.options.filter(o => o.name.toLowerCase().includes(q));
         },
-        choose(id) { this.value = id; this.open = false; this.search = ''; },
+        choose(id) { if (id !== null && this.options.find(o => o.id == id)?.taken) { return; } this.value = id; this.open = false; this.search = ''; },
         toggle() { this.open = ! this.open; this.active = 0; if (this.open) { this.$nextTick(() => this.$refs.search.focus()); } },
         move(step) { const n = this.filtered.length; if (n) { this.active = (this.active + step + n) % n; } },
-        pick() { if (this.filtered[this.active]) { this.choose(this.filtered[this.active].id); } },
+        pick() { if (this.filtered[this.active] && ! this.filtered[this.active].taken) { this.choose(this.filtered[this.active].id); } },
     }"
     x-on:keydown.escape.window="open = false"
     x-on:click.outside="open = false"
-    class="relative"
+    {{ $attributes->merge(['class' => 'relative']) }}
 >
     <button type="button" x-on:click="toggle()"
             class="w-full flex items-center justify-between gap-2 px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800/80 rounded-xl text-sm text-left text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all duration-200">
@@ -54,11 +54,12 @@
             </li>
             <template x-for="(option, index) in filtered" x-bind:key="option.id">
                 <li>
-                    <button type="button" x-on:click="choose(option.id)" x-on:mouseenter="active = index"
+                    <button type="button" x-on:click="choose(option.id)" x-on:mouseenter="active = index" x-bind:disabled="option.taken"
                             class="w-full flex items-center justify-between gap-2 text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-200"
-                            x-bind:class="index === active ? 'bg-sky-50 dark:bg-sky-950/30' : ''">
+                            x-bind:class="option.taken ? 'opacity-50 cursor-not-allowed' : (index === active ? 'bg-sky-50 dark:bg-sky-950/30' : '')">
                         <span class="truncate" x-text="option.name"></span>
-                        <i class="fa-solid fa-check text-sky-500 text-xs" x-show="option.id == value"></i>
+                        <span class="text-[11px] text-slate-400" x-show="option.taken">Already added</span>
+                        <i class="fa-solid fa-check text-sky-500 text-xs" x-show="! option.taken && option.id == value"></i>
                     </button>
                 </li>
             </template>
