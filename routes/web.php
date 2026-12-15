@@ -38,6 +38,7 @@ Route::get('dashboard', Dashboard::class)
     ->name('dashboard');
 
 Route::middleware(['auth'])->group(function () {
+    Route::get('/clients/requests', \App\Livewire\Clients\RequestsAdmin::class)->middleware(['feature:clients', 'permission:view_clients'])->name('clients.requests');
     Route::get('/clients', Index::class)->middleware(['feature:clients', 'permission:view_clients'])->name('clients.index');
     Route::get('/pci-dss', PciDssIndex::class)->middleware(['feature:pci_dss', 'permission:view_pci_dss'])->name('pci-dss.index');
     Route::get('/tariffs', TariffsIndex::class)->middleware(['feature:tariffs', 'permission:view_tariffs'])->name('tariffs.index');
@@ -72,6 +73,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/client/logout', [\App\Http\Controllers\ClientSecurityController::class, 'logout'])->name('client.logout');
     Route::get('/portal', ClientPortal::class)->middleware(['feature:client_portal', 'permission:view_client_billing'])->name('client.portal');
     Route::get('/billing', \App\Livewire\Clients\Cabinet::class)->middleware('permission:view_client_billing')->name('client.dashboard');
+    Route::get('/billing/requests', \App\Livewire\Clients\Requests::class)->middleware('permission:view_client_billing')->name('client.requests');
     Route::get('/my-earnings', \App\Livewire\Partners\Cabinet::class)->middleware(['feature:partners', 'permission:view_own_earnings'])->name('partner.dashboard');
     Route::get('/my-earnings/statement/{month}', [\App\Http\Controllers\PartnerStatementController::class, 'own'])->middleware(['feature:partners', 'permission:view_own_earnings'])->name('partner.statement');
     Route::get('/partners/statement/{user}/{month}', [\App\Http\Controllers\PartnerStatementController::class, 'forUser'])->middleware(['feature:partners', 'permission:manage_partners'])->name('partners.statement');
