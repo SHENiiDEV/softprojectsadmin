@@ -54,9 +54,9 @@
         pick() { if (this.filtered[this.active]) { this.choose(this.filtered[this.active]); } },
     }"
     x-on:keydown.escape.window="open = false"
-    x-on:click.outside="open = false"
+    x-on:click.window="if (open && ! $refs.btn.contains($event.target) && ! $refs.list.contains($event.target)) { open = false }"
     x-on:resize.window="if (open) { place() }"
-    x-on:scroll.window.capture="if (open && ! $refs.list.contains($event.target)) { place() }"
+    x-on:scroll.window.capture="if (open && $refs.list && ! $refs.list.contains($event.target)) { place() }"
     {{ $attributes->merge(['class' => 'relative']) }}
 >
     <button type="button" x-ref="btn" x-on:click="toggle()"
@@ -67,7 +67,9 @@
         <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform shrink-0" x-bind:class="open ? 'rotate-180' : ''"></i>
     </button>
 
-    <div x-show="open" x-cloak x-transition.opacity.duration.100ms
+    {{-- Teleported to <body>: modals with transforms, overflow or their own click-away handlers must not clip or close it. --}}
+    <template x-teleport="body">
+    <div x-show="open" x-cloak x-transition.opacity.duration.100ms x-on:click.stop
          x-bind:style="`top:${box.top}px;left:${box.left}px;width:${box.width}px`"
          class="fixed z-[80] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl overflow-hidden">
         @if($searchable)
@@ -98,4 +100,5 @@
             <li x-show="filtered.length === 0" class="px-3.5 py-3 text-xs text-slate-400">Nothing found</li>
         </ul>
     </div>
+    </template>
 </div>
